@@ -98,13 +98,13 @@ Page(title: "New Tab", padding: 42, gap: 20, maxWidth: 1020, scroll: false) {
       }
     }
     Expanded {
-      Card(width: fill, padding: 22, radius: 18, gap: 10, background: "#1E2D28", border: "#B58E4E", shadow: "soft") {
+      Card(width: fill, padding: 22, radius: 18, gap: 10, background: @(isVintage() and "#1E2D28" or theme.accentSoft), border: @(isVintage() and "#B58E4E" or theme.border), shadow: "soft") {
         Row(gap: 8, align: center) {
-          Icon(name: "sparkles", size: 15, color: "#D9B16C")
-          Text("MARGINALIA", family: mono, size: 10.2, weight: 600, color: "#D9B16C", letterSpacing: 1.2)
+          Icon(name: "sparkles", size: 15, color: @(isVintage() and "#D9B16C" or theme.accent))
+          Text("MARGINALIA", family: mono, size: 10.2, weight: 600, color: @(isVintage() and "#D9B16C" or theme.accentInk), letterSpacing: 1.2)
         }
-        Text(@(marginalia()), family: serif, italic: true, size: 20, color: "#F4EAD4", lineHeight: 1.32)
-        Text("— a note tucked into the archive", size: 11.8, color: "#BFAF8F")
+        Text(@(marginalia()), family: serif, italic: true, size: 20, color: @(isVintage() and "#F4EAD4" or theme.text), lineHeight: 1.32)
+        Text("— a note tucked into the archive", size: 11.8, color: @(isVintage() and "#BFAF8F" or theme.muted))
       }
     }
   }
@@ -115,6 +115,11 @@ script {
 
   function nowInfo(): any
     return browser.now()
+  end
+
+  function isVintage(): boolean
+    local s: any = browser.internal.settings()
+    return tostring(s.style) == "vintage"
   end
 
   function greeting(): string

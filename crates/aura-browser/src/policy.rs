@@ -530,6 +530,18 @@ mod tests {
     }
 
     #[test]
+    fn vintage_ui_style_is_a_valid_policy_value() {
+        let p = Policy::parse_json(
+            br#"{"version":1,"force_ui_style":"vintage","force_region":"british","force_weather":"snow"}"#,
+        )
+        .unwrap();
+        assert_eq!(p.force_ui_style.as_deref(), Some("vintage"));
+        assert!(p.locks_style());
+        assert!(p.is_managed());
+        assert!(Policy::parse_json(br#"{"version":1,"force_ui_style":"neon"}"#).is_err());
+    }
+
+    #[test]
     fn https_only_allows_local_http_but_blocks_public_http() {
         let p = Policy::parse_json(br#"{"version": 1, "https_only": true}"#).unwrap();
         assert!(p
