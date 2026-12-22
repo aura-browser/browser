@@ -39,7 +39,9 @@ widget contracts come from the sibling `logic` / `aui` repositories.
 - **Deadlines everywhere**: network requests have connect/overall timeouts and
   body caps; pages are loaded by workers and results are matched to the tab's
   generation before use.
-- **Design & ambient settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`material`/`glass`), `region` (`japanese` default, `classic`/`chinese`/`british`), `ambient` (default `true`) and `weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`, default `auto`) with backward-compatible serde defaults and whitelist sanitization; changing style or region updates every live page's palette and re-renders built-in pages.
+- **Design & ambient settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`vintage` default, `material`/`glass`), `region` (`japanese` default, `classic`/`chinese`/`british`), `ambient` (default `true`) and `weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`, default `auto`) with backward-compatible serde defaults and whitelist sanitization; `vintage` is the default Vintage 1999 archive palette (independent of region), while `region` applies to Material 3 and Liquid Glass. Changing style, theme, region or ambient re-renders built-in pages and updates every live page's `theme` table.
+- **Vintage-styled built-in pages**: New Tab carries an archive masthead (issue number, date, EST. 1999), serif editorial cards, typewriter metadata and a dark ink-green `MARGINALIA` card (with theme-aware fallback for Material/Glass) holding original rotating aphorisms. Settings, Focus, History, Bookmarks, Guide and Search use serif/caps typography, stamp badges, ticket buttons and paper rules; Search also explains its Wikipedia/DuckDuckGo/no-script design while idle.
+
 - **Persistence**: `state.json` is read through a strict whitelist sanitizer
   (only `http/https` and known `aura://` URLs, bounded counts/sizes, IDs
   repaired) and written atomically (temp file + `sync_all` + `rename`,
@@ -74,11 +76,13 @@ Supported controls:
 - `https_only`: reject non-local `http://` destinations (`localhost`,
   `*.localhost`, `*.local` and private IP literals remain usable for local
   development).
-- `force_theme` (`light`/`dark`), `force_ui_style` (`material`/`glass`),
+- `force_theme` (`light`/`dark`), `force_ui_style` (`vintage`/`material`/`glass`),
   `force_region` (`japanese`/`classic`/`chinese`/`british`), `force_ambient`
   (bool), `force_weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`).
   Forced values override restored settings and lock the corresponding runtime
   setters; built-in Settings pages show a managed banner and disable controls.
+  `force_ui_style: "vintage"` reports "design language fixed to Vintage 1999"
+  in the managed policy summary.
 - `disable_private_mode`: the desktop shell refuses `--private`.
 - `homepage`: a known `aura://` page or validated `http(s)` URL used as the
   fresh-tab/new-tab target; validated against the same policy rules.
@@ -111,16 +115,17 @@ More detail: [`docs/architecture.md`](docs/architecture.md).
 ## Building and testing
 
 ```bash
-cargo test      # 60 tests
+cargo test      # 61 tests
 ```
 
 - `aura-net`: 12 unit tests (URL/header/CORS rules, private-IP classification,
   cookie jar) + 11 local-HTTP integration tests (including mixed content and
   URL-guard redirect checks).
-- `aura-browser`: 12 unit tests (built-in pages compile/render, address-bar
-  parsing, URL/session helpers, strict policy validation) + 25 integration
-  tests using a local test AuraUI server (policy enforcement, managed Settings,
-  reopen closed tabs, per-entry history removal, Focus timer countdown, etc.).
+- `aura-browser`: 13 unit tests (built-in pages compile/render, address-bar
+  parsing, URL/session helpers, strict policy validation including the vintage
+  style) + 25 integration tests using a local test AuraUI server (policy
+  enforcement, managed Settings, reopen closed tabs, per-entry history removal,
+  Focus timer countdown, etc.).
 
 The tests spin up real `TcpListener` servers (no external network needed).
 

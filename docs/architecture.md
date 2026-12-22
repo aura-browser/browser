@@ -33,7 +33,7 @@
 
 - **地址栏输入**（`state::resolve_user_input`）→ `InputTarget::{Url, Search, UnsupportedScheme, Invalid}`：
   - 显式 `http(s)://` 严格解析并校验（不允许内嵌用户名密码、长度限制）；
-  - `aura://` 仅接受已知内置主机（`newtab/start/history/bookmarks/settings/guide/search`）；
+  - `aura://` 仅接受已知内置主机（`newtab/start/focus/history/bookmarks/settings/guide/search`）；
   - 无 scheme：裸域名自动补 `https://`；`localhost`、`*.local`、私有 IP 字面量自动补 `http://`；`localhost:8787`、`example.com:8080` 正确识别为 host:port；包含空白或非主机形式 → 搜索（`aura://search?q=...`）；其他 scheme（`file:`、`javascript:`…）返回明确的不支持错误。
 - `begin_load(tab_id, target, push_history)`：递增 `generation`（使所有旧请求/回调失效）；清空旧 `page`（销毁 VM）；设置暂定标题/URL 与 `Loading`；分类目标：
   - 内置页：同步编译（`internal_cache` 缓存）→ 创建 `PageRuntime`（传入当前 `InternalData` 与 `theme`）→ `render()` → `finish_loaded_page`；
@@ -52,7 +52,7 @@
   - `SetTitle / StorageSet / StorageRemove / StorageClear`：校验来源 generation，防止旧页面动作污染新页面；存储写入再次强制配额。
   - `Fetch`：校验 generation 与页面存在；解析并校验 URL；投递 `Job::Api`（`pending_apis` 记录 `(tab_id, generation, handle)`），或将失败结果放入 `ready_api` 队列。**不存在**对同一 URL 的隐式放宽。
   - `Toast`：仅内置页来源有效。
-  - `Internal`：要求来源页是内置页；映射到引擎方法（关闭/激活标签、切换 Space、加/删书签、清历史/Cookie/存储、切换主题）。
+  - `Internal`：要求来源页是内置页；映射到引擎方法（关闭/激活标签、切换 Space、加/删书签、清历史/Cookie/存储、逐条 `RemoveHistory`、切换主题/设计语言/地域、氛围与天气、切换/删除历史项）。
 - `settle()` 是可重入保护（`in_settle`）的稳定化循环（最多 8 轮）：处理 `ready_api` 结果 → 应用动作 → 刷新内置页快照并按需标记脏 → 渲染脏页面（至多 8 个/轮）→ 再处理动作。`begin_load` 等动作内部也调用 `settle()`，重入时立即返回由外层循环继续处理，避免递归栈增长。
 - 脏页面重新渲染（`render_tab`）：若渲染出错，保留旧树并 toast；成功则更新 `tree`、标题（`title_override` 优先于视图 title，再退回 URL 派生的标题），`tree_epoch++`，更新同 URL 历史项标题，排队新动作，刷新内置页快照。内部页面在渲染前注入最新 `InternalData`。
 - `poll()`（UI 每帧调用）：处理全部 worker 结果（文档/API/图片）→ `settle()` → 触发到期定时器并 `settle()` → 每分钟刷新一次 New Tab 的问候语/日期 → 防抖保存 → 清理过期 toast。
@@ -71,3 +71,9 @@
 - 滚动偏移以滚动节点 id 为键保存在渲染器的 `PageState`（不触发重新布局）。TextEdit 使用 egui 原生编辑控件（IME、选择、密码模式），`value` 由页面状态驱动，输入变化调用 `onChange`，Enter 调用 `onSubmit` 并保持焦点。
 
 
+
+### 3.6 设置与企业策略快照
+
+- `InternalData` 在每次内置页渲染/回调前刷新：`tabs`、`spaces`、`history`、`bookmarks`、主题 `theme`、设计语言 `ui_style`（`vintage`/`material`/`glass`）、地域 `region`、`ambient`、`weather`，以及策略字段 `managed`、`policy_summary` 与 `locks.{theme,style,region,ambient,weather}`。
+- `aura://settings` 与 `aura://focus` 等内置页据此展示受管横幅、禁用被锁定控件，并在设计语言卡片中提供 **Vintage 1999** / Material 3 / Liquid Glass 三种选择；Vintage 生效时地域调色板按钮禁用并解释其只作用于 Material/Glass。
+- `browser.internal.removeHistory(url, visitedAt)` 经 `InternalAction::RemoveHistory` 删除精确匹配的一条历史记录；`browser.toast(text)` 仅内置页可用，文本去除首尾空白并限制 1–220 字符。

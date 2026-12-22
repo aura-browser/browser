@@ -544,7 +544,9 @@ mod tests {
         assert_eq!(p.force_ui_style.as_deref(), Some("vintage"));
         assert!(p.locks_style());
         assert!(p.is_managed());
-        assert!(p.summary().contains("design language fixed to Vintage 1999"));
+        assert!(p
+            .summary()
+            .contains("design language fixed to Vintage 1999"));
         assert!(Policy::parse_json(br#"{"version":1,"force_ui_style":"neon"}"#).is_err());
     }
 
