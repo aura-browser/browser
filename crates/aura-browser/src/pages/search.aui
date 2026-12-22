@@ -35,6 +35,38 @@ Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20
     }
   }
 
+  If(when: @(q == "")) {
+    Row(width: fill, gap: 14, align: start) {
+      Expanded {
+        Card(width: fill, padding: 18, radius: 16, gap: 7, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+          Row(gap: 9, align: center) {
+            Icon(name: "book", size: 17, color: @(theme.accent))
+            Text("Wikipedia", family: serif, size: 20, weight: 600)
+          }
+          Text("Encyclopedia articles with a short abstract and a direct source link.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+        }
+      }
+      Expanded {
+        Card(width: fill, padding: 18, radius: 16, gap: 7, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+          Row(gap: 9, align: center) {
+            Icon(name: "compass", size: 17, color: @(theme.accent))
+            Text("Instant answers", family: serif, size: 20, weight: 600)
+          }
+          Text("DuckDuckGo Instant Answer topics, decoded in TypeLua and rendered as AuraUI.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+        }
+      }
+      Expanded {
+        Card(width: fill, padding: 18, radius: 16, gap: 7, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+          Row(gap: 9, align: center) {
+            Icon(name: "shield", size: 17, color: @(theme.accent))
+            Text("Quiet by design", family: serif, size: 20, weight: 600)
+          }
+          Text("No search-engine HTML, no trackers and no third-party scripts ever run here.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+        }
+      }
+    }
+  }
+
   If(when: @(q != "" and phase == "loading")) {
     Card(width: fill, padding: 24, radius: 18, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 14) {
       Row(gap: 14, align: center) {

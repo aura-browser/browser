@@ -19,10 +19,10 @@ Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
     }
 
     Column(align: center, gap: 10, width: fill) {
-      Text(@(modeTitle()), size: 13.5, weight: 600, color: @(theme.muted))
+      Text(@(modeTitle()), family: serif, italic: true, size: 16.5, color: @(theme.muted))
       Text(@(timeText()), family: serif, size: 86, color: @(theme.text))
       ProgressBar(value: @(progress()), color: @(theme.accent), height: 10, width: 420)
-      Text(@(statusLine()), size: 13.5, color: @(theme.muted), align: center)
+      Text(@(statusLine()), size: 13.8, color: @(theme.muted), align: center)
       Row(gap: 10, align: center) {
         Button(@(buttonLabel()), icon: @(running and "pause" or "play"), variant: "primary", size: "lg", onTap: toggleTimer)
         Button("Reset", icon: "rotate", variant: "secondary", onTap: resetTimer)
