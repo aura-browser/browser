@@ -224,8 +224,8 @@ fn png_bytes() -> Vec<u8> {
 fn public_ctx() -> PageContext {
     PageContext {
         internal: false,
-        origin: "https://public.example".into(),
-        base_url: Url::parse("https://public.example/").unwrap(),
+        origin: "http://public.example".into(),
+        base_url: Url::parse("http://public.example/").unwrap(),
     }
 }
 
@@ -619,4 +619,77 @@ fn network_error_paths_are_clean() {
     assert!(r.error.is_some());
     assert!(validate_http_url(&Url::parse("http://example.com/").unwrap()).is_ok());
     let _ = MAX_IMAGE_BYTES;
+}
+
+#[test]
+fn mixed_content_is_blocked_for_https_pages() {
+    let png = png_bytes();
+    let server = TestServer::start(move |req| match req.target.as_str() {
+        "/pic.png" => TestResponse::new(200)
+            .header("Content-Type", "image/png")
+            .body(png.clone()),
+        _ => TestResponse::new(200).text("ok"),
+    });
+    let net = Net::new();
+    let https_ctx = PageContext {
+        internal: false,
+        origin: "https://public.example".into(),
+        base_url: Url::parse("https://public.example/").unwrap(),
+    };
+    let resp = net.fetch_api(
+        &https_ctx,
+        ApiRequest {
+            method: "GET".into(),
+            url: server.url("/data"),
+            headers: vec![],
+            body: None,
+        },
+    );
+    assert!(!resp.ok);
+    assert_eq!(resp.status, 0);
+    assert!(
+        resp.error.unwrap_or_default().contains("mixed content"),
+        "HTTPS page fetching HTTP must report mixed content"
+    );
+    let err = net
+        .fetch_image(&https_ctx, &server.url("/pic.png"))
+        .unwrap_err();
+    assert!(err.to_string().contains("mixed content"), "{err}");
+    assert!(
+        server.requests().is_empty(),
+        "mixed content must be blocked before any network request"
+    );
+}
+
+#[test]
+fn url_guard_blocks_before_network_and_on_redirects() {
+    let server = TestServer::start(|req| match req.target.as_str() {
+        "/start" => TestResponse::new(302).header("Location", "/blocked"),
+        _ => TestResponse::new(200)
+            .header("Content-Type", "application/aui")
+            .body(b"Page { Text(\"x\") }"),
+    });
+    let net = Net::new();
+    let blocked = |u: &Url| {
+        if u.path() == "/blocked" {
+            Err("blocked by test policy".to_string())
+        } else {
+            Ok(())
+        }
+    };
+    // Initial URL refused before any request.
+    let err = net
+        .fetch_document_guarded(&server.url("/blocked"), &blocked)
+        .unwrap_err();
+    assert!(err.to_string().contains("blocked by test policy"), "{err}");
+    assert!(server.requests().is_empty());
+
+    // Redirect target refused before the second hop is sent.
+    let err = net
+        .fetch_document_guarded(&server.url("/start"), &blocked)
+        .unwrap_err();
+    assert!(err.to_string().contains("blocked by test policy"), "{err}");
+    let reqs = server.requests();
+    assert_eq!(reqs.len(), 1, "only the first hop may be requested");
+    assert_eq!(reqs[0].target, "/start");
 }

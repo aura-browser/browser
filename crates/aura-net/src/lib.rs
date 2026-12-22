@@ -137,6 +137,17 @@ impl PageContext {
     }
 }
 
+/// Optional caller-supplied URL policy, consulted before every request and
+/// redirect hop. Returning `Err(reason)` aborts without touching the network.
+pub type UrlGuard<'a> = &'a dyn Fn(&Url) -> Result<(), String>;
+
+impl PageContext {
+    /// Mixed content: an HTTPS page may never request HTTP subresources.
+    pub fn is_mixed_content(&self, target: &Url) -> bool {
+        self.base_url.scheme() == "https" && target.scheme() == "http"
+    }
+}
+
 /// Request passed to `Net::fetch_api` (URL already resolved by the engine).
 #[derive(Clone, Debug)]
 pub struct ApiRequest {
@@ -528,10 +539,23 @@ impl Net {
     /// private targets are permitted (navigating to localhost/intranet is a
     /// normal browser action).
     pub fn fetch_document(&self, url: &Url) -> Result<DocumentResponse, NetError> {
+        self.fetch_document_guarded(url, &|_| Ok(()))
+    }
+
+    /// Like [`Self::fetch_document`], applying `guard` to the initial URL and
+    /// every redirect hop *before* any request is sent.
+    pub fn fetch_document_guarded(
+        &self,
+        url: &Url,
+        guard: UrlGuard<'_>,
+    ) -> Result<DocumentResponse, NetError> {
         validate_http_url(url)?;
+        guard(url).map_err(NetError::Policy)?;
         let mut current = url.clone();
         let mut redirects = 0usize;
         loop {
+            validate_http_url(&current)?;
+            guard(&current).map_err(NetError::Policy)?;
             let headers = vec![("accept".to_string(), AUI_MIME.to_string())];
             let resp = self.send_once(
                 "GET",
@@ -566,6 +590,7 @@ impl Net {
                     .join(loc.trim())
                     .map_err(|e| NetError::InvalidUrl(format!("bad redirect location: {e}")))?;
                 validate_http_url(&next)?;
+                guard(&next).map_err(NetError::Policy)?;
                 current = next;
                 redirects += 1;
                 continue;
@@ -586,13 +611,30 @@ impl Net {
     /// violation becomes an `ApiResponse` with `ok = false, status = 0` and a
     /// human-readable `error`.
     pub fn fetch_api(&self, ctx: &PageContext, req: ApiRequest) -> ApiResponse {
-        match self.fetch_api_inner(ctx, req) {
+        self.fetch_api_guarded(ctx, req, &|_| Ok(()))
+    }
+
+    /// Like [`Self::fetch_api`], also enforcing the caller's URL policy on the
+    /// initial target and every redirect hop, plus mixed-content blocking for
+    /// HTTPS pages requesting HTTP resources.
+    pub fn fetch_api_guarded(
+        &self,
+        ctx: &PageContext,
+        req: ApiRequest,
+        guard: UrlGuard<'_>,
+    ) -> ApiResponse {
+        match self.fetch_api_inner(ctx, req, guard) {
             Ok(resp) => resp,
             Err(message) => ApiResponse::failure(message),
         }
     }
 
-    fn fetch_api_inner(&self, ctx: &PageContext, req: ApiRequest) -> Result<ApiResponse, String> {
+    fn fetch_api_inner(
+        &self,
+        ctx: &PageContext,
+        req: ApiRequest,
+        guard: UrlGuard<'_>,
+    ) -> Result<ApiResponse, String> {
         let method = req.method.to_ascii_uppercase();
         if !matches!(
             method.as_str(),
@@ -601,6 +643,10 @@ impl Net {
             return Err(format!("unsupported method '{method}'"));
         }
         validate_http_url(&req.url).map_err(|e| e.to_string())?;
+        if ctx.is_mixed_content(&req.url) {
+            return Err("blocked mixed content: HTTPS pages cannot request HTTP resources".into());
+        }
+        guard(&req.url).map_err(|e| format!("blocked by policy: {e}"))?;
         let mut current = req.url;
         let mut method = method;
         let mut body = req.body;
@@ -617,6 +663,12 @@ impl Net {
         let mut previous_origin: Option<String> = None;
         for hop in 0..=MAX_REDIRECTS {
             validate_http_url(&current).map_err(|e| e.to_string())?;
+            if ctx.is_mixed_content(&current) {
+                return Err(
+                    "blocked mixed content: HTTPS pages cannot request HTTP resources".into(),
+                );
+            }
+            guard(&current).map_err(|e| format!("blocked by policy: {e}"))?;
             let cross = is_cross(&current);
             if hop > 0 && cross && !is_simple_request(&method, &headers) {
                 return Err(
@@ -666,6 +718,13 @@ impl Net {
                         .join(loc.trim())
                         .map_err(|e| format!("invalid redirect location: {e}"))?;
                     validate_http_url(&next).map_err(|e| e.to_string())?;
+                    if ctx.is_mixed_content(&next) {
+                        return Err(
+                            "blocked mixed content: HTTPS pages cannot request HTTP resources"
+                                .into(),
+                        );
+                    }
+                    guard(&next).map_err(|e| format!("blocked by policy: {e}"))?;
                     // 303 always becomes GET (except HEAD); 301/302 turn POST
                     // into GET. 307/308 preserve the method and body.
                     if resp.status == 303 && method != "HEAD" {
@@ -785,10 +844,34 @@ impl Net {
     /// no CORS is required, but private targets are blocked for public pages
     /// and cookies are only attached to same-origin requests.
     pub fn fetch_image(&self, ctx: &PageContext, url: &Url) -> Result<DecodedImage, NetError> {
+        self.fetch_image_guarded(ctx, url, &|_| Ok(()))
+    }
+
+    /// Like [`Self::fetch_image`], enforcing mixed-content blocking and the
+    /// caller's URL policy on the initial target and every redirect hop.
+    pub fn fetch_image_guarded(
+        &self,
+        ctx: &PageContext,
+        url: &Url,
+        guard: UrlGuard<'_>,
+    ) -> Result<DecodedImage, NetError> {
         validate_http_url(url)?;
+        if ctx.is_mixed_content(url) {
+            return Err(NetError::Policy(
+                "blocked mixed content: HTTPS pages cannot load HTTP images".into(),
+            ));
+        }
+        guard(url).map_err(NetError::Policy)?;
         let mut current = url.clone();
         let mut redirects = 0usize;
         loop {
+            validate_http_url(&current)?;
+            if ctx.is_mixed_content(&current) {
+                return Err(NetError::Policy(
+                    "blocked mixed content: HTTPS pages cannot load HTTP images".into(),
+                ));
+            }
+            guard(&current).map_err(NetError::Policy)?;
             let same_as_page =
                 !ctx.internal && current.origin().ascii_serialization() == ctx.origin;
             let block_private = !ctx.is_local() && !ctx.internal && !same_as_page;
@@ -820,6 +903,12 @@ impl Net {
                     .join(loc.trim())
                     .map_err(|e| NetError::InvalidUrl(format!("bad redirect location: {e}")))?;
                 validate_http_url(&next)?;
+                if ctx.is_mixed_content(&next) {
+                    return Err(NetError::Policy(
+                        "blocked mixed content: HTTPS pages cannot load HTTP images".into(),
+                    ));
+                }
+                guard(&next).map_err(NetError::Policy)?;
                 current = next;
                 redirects += 1;
                 continue;

@@ -140,6 +140,7 @@ pub enum PageErrorKind {
     Network,
     Timeout,
     Blocked,
+    Policy,
     TooLarge,
     UnsupportedContent { content_type: Option<String> },
     BadEncoding,

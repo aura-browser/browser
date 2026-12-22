@@ -4,6 +4,16 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     Text("Make Aura feel like yours.", size: 14, color: @(theme.muted))
   }
 
+  If(when: @(isManaged())) {
+    Card(width: fill, padding: 18, radius: 18, gap: 6, background: @(theme.accentSoft), border: @(theme.accent), shadow: "none") {
+      Row(gap: 8, align: center) {
+        Icon(name: "shield", size: 17, color: @(theme.accent))
+        Text("Managed by your organization", size: 14, weight: 700)
+      }
+      Text(@(policySummary()), size: 12.5, color: @(theme.muted), lineHeight: 1.5)
+    }
+  }
+
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "sun", size: 17, color: @(theme.accent))
@@ -13,8 +23,8 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     }
     Text("Aura's chrome and every AuraUI page share one palette, in light or dark.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(gap: 10, align: center) {
-      Button("Light", icon: "sun", variant: @(isLight() and "primary" or "secondary"), onTap: setLight)
-      Button("Dark", icon: "moon", variant: @(isDark() and "primary" or "secondary"), onTap: setDark)
+      Button("Light", icon: "sun", variant: @(isLight() and "primary" or "secondary"), disabled: @(locked("theme")), onTap: setLight)
+      Button("Dark", icon: "moon", variant: @(isDark() and "primary" or "secondary"), disabled: @(locked("theme")), onTap: setDark)
     }
   }
 
@@ -59,8 +69,8 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     }
 
     Row(width: fill, gap: 10, align: center) {
-      Button("Material", icon: "layers", variant: @(isMaterial() and "primary" or "outline"), onTap: setMaterial)
-      Button("Liquid Glass", icon: "sparkles", variant: @(isGlass() and "primary" or "outline"), onTap: setGlass)
+      Button("Material", icon: "layers", variant: @(isMaterial() and "primary" or "outline"), disabled: @(locked("style")), onTap: setMaterial)
+      Button("Liquid Glass", icon: "sparkles", variant: @(isGlass() and "primary" or "outline"), disabled: @(locked("style")), onTap: setGlass)
       Spacer()
       Text(@(styleNote()), size: 12.5, color: @(theme.muted))
     }
@@ -76,10 +86,10 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     Text("A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Wrap(gap: 10, runGap: 10) {
-      Button("Classic", icon: "leaf", variant: @(isRegion("classic") and "primary" or "outline"), onTap: setClassic)
-      Button("新中式", icon: "book", variant: @(isRegion("chinese") and "primary" or "outline"), onTap: setChinese)
-      Button("和風", icon: "sun", variant: @(isRegion("japanese") and "primary" or "outline"), onTap: setJapanese)
-      Button("British", icon: "shield", variant: @(isRegion("british") and "primary" or "outline"), onTap: setBritish)
+      Button("Classic", icon: "leaf", variant: @(isRegion("classic") and "primary" or "outline"), disabled: @(locked("region")), onTap: setClassic)
+      Button("新中式", icon: "book", variant: @(isRegion("chinese") and "primary" or "outline"), disabled: @(locked("region")), onTap: setChinese)
+      Button("和風", icon: "sun", variant: @(isRegion("japanese") and "primary" or "outline"), disabled: @(locked("region")), onTap: setJapanese)
+      Button("British", icon: "shield", variant: @(isRegion("british") and "primary" or "outline"), disabled: @(locked("region")), onTap: setBritish)
     }
 
     Card(width: fill, padding: 15, radius: 16, gap: 5, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
@@ -103,7 +113,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
           Text("On by default · uses only your device clock, no network or location access.", size: 12.5, color: @(theme.muted))
         }
       }
-      Switch(checked: @(ambientOn()), label: "", onChange: setAmbient)
+      Switch(checked: @(ambientOn()), label: "", disabled: @(locked("ambient")), onChange: setAmbient)
     }
     Divider(color: @(theme.border))
     Row(width: fill, gap: 10, align: center) {
@@ -111,13 +121,18 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Spacer()
       Text(@(clockLabel()), size: 11, weight: 600, color: @(theme.muted))
     }
-    Wrap(gap: 8, runGap: 8) {
-      Chip("Auto", icon: "sparkles", active: @(weatherName() == "auto"), onTap: setWeatherAuto)
-      Chip("Clear", icon: "sun", active: @(weatherName() == "clear"), onTap: setWeatherClear)
-      Chip("Rain", active: @(weatherName() == "rain"), onTap: setWeatherRain)
-      Chip("Snow", active: @(weatherName() == "snow"), onTap: setWeatherSnow)
-      Chip("Cloudy", active: @(weatherName() == "cloudy"), onTap: setWeatherCloudy)
-      Chip("Mist", active: @(weatherName() == "mist"), onTap: setWeatherMist)
+    If(when: @(locked("weather") == false)) {
+      Wrap(gap: 8, runGap: 8) {
+        Chip("Auto", icon: "sparkles", active: @(weatherName() == "auto"), onTap: setWeatherAuto)
+        Chip("Clear", icon: "sun", active: @(weatherName() == "clear"), onTap: setWeatherClear)
+        Chip("Rain", active: @(weatherName() == "rain"), onTap: setWeatherRain)
+        Chip("Snow", active: @(weatherName() == "snow"), onTap: setWeatherSnow)
+        Chip("Cloudy", active: @(weatherName() == "cloudy"), onTap: setWeatherCloudy)
+        Chip("Mist", active: @(weatherName() == "mist"), onTap: setWeatherMist)
+      }
+    }
+    If(when: @(locked("weather"))) {
+      Text("Weather is managed by your organization.", size: 12.5, color: @(theme.muted))
     }
     Text(@(weatherNote()), size: 12.5, color: @(theme.muted), lineHeight: 1.45)
   }
@@ -184,6 +199,23 @@ script {
 
   function currentSettings(): any
     return browser.internal.settings()
+  end
+
+  function isManaged(): boolean
+    local s: any = currentSettings()
+    return s.managed == true
+  end
+
+  function locked(key: string): boolean
+    local s: any = currentSettings()
+    local l: any = s.locks
+    if l == nil then return false end
+    return l[key] == true
+  end
+
+  function policySummary(): string
+    local s: any = currentSettings()
+    return tostring(s.policySummary)
   end
 
   function isDark(): boolean

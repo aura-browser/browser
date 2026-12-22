@@ -34,6 +34,7 @@ Page(title: "History", padding: 44, gap: 20, maxWidth: 920) {
         }
         Text(@(timeAgo(h.visitedAt)), size: 12, color: @(theme.muted))
         IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open page", onTap: @(function() openUrl(h.url) end))
+        IconButton(icon: "trash", size: "sm", tooltip: "Remove from history", onTap: @(function() removeEntry(h.url, h.visitedAt) end))
       }
     }
   }
@@ -63,6 +64,10 @@ script {
 
   function openUrl(url: string): void
     browser.internal.open(url, false)
+  end
+
+  function removeEntry(url: string, visitedAt: integer): void
+    browser.internal.removeHistory(url, visitedAt)
   end
 
   function clearAll(): void

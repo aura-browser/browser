@@ -9,7 +9,10 @@
 //!
 //! SPDX-License-Identifier: MIT
 
+pub mod policy;
 pub mod state;
+
+pub use policy::Policy;
 
 pub use state::{
     default_data_dir, fallback_title, host_label, is_newtab_url, is_valid_tab_url, now_secs,
@@ -85,11 +88,13 @@ enum JobResult {
     },
 }
 
-fn spawn_workers(net: Arc<Net>, rx: Receiver<Job>, tx: Sender<JobResult>) {
+fn spawn_workers(net: Arc<Net>, policy: Arc<Policy>, rx: Receiver<Job>, tx: Sender<JobResult>) {
     for i in 0..WORKER_THREADS {
         let net = net.clone();
+        let policy = policy.clone();
         let rx = rx.clone();
         let tx = tx.clone();
+        let guard = move |u: &Url| policy.check_url(u);
         let _ = std::thread::Builder::new()
             .name(format!("aura-net-{i}"))
             .spawn(move || {
@@ -97,7 +102,7 @@ fn spawn_workers(net: Arc<Net>, rx: Receiver<Job>, tx: Sender<JobResult>) {
                     let result = match job {
                         Job::Document { job_id, url } => JobResult::Document {
                             job_id,
-                            result: net.fetch_document(&url),
+                            result: net.fetch_document_guarded(&url, &guard),
                         },
                         Job::Api {
                             request_id,
@@ -105,11 +110,11 @@ fn spawn_workers(net: Arc<Net>, rx: Receiver<Job>, tx: Sender<JobResult>) {
                             req,
                         } => JobResult::Api {
                             request_id,
-                            response: net.fetch_api(&ctx, req),
+                            response: net.fetch_api_guarded(&ctx, req, &guard),
                         },
                         Job::Image { job_id, ctx, url } => JobResult::Image {
                             job_id,
-                            result: net.fetch_image(&ctx, &url),
+                            result: net.fetch_image_guarded(&ctx, &url, &guard),
                         },
                     };
                     if tx.send(result).is_err() {
@@ -181,6 +186,11 @@ struct QueuedAction {
 // Browser
 // ---------------------------------------------------------------------------
 
+struct ClosedTab {
+    url: String,
+    space_id: u64,
+}
+
 pub struct Browser {
     pub spaces: Vec<Space>,
     pub tabs: Vec<Tab>,
@@ -189,6 +199,8 @@ pub struct Browser {
     pub history: Vec<HistoryEntry>,
     pub bookmarks: Vec<Bookmark>,
     pub settings: Settings,
+    policy: Arc<Policy>,
+    closed_tabs: VecDeque<ClosedTab>,
     toasts: VecDeque<ToastMessage>,
     storage: BTreeMap<String, BTreeMap<String, String>>,
     next_id: u64,
@@ -230,6 +242,13 @@ impl Browser {
         Self::create(data_dir, None)
     }
 
+    /// Create a browser with an explicit enterprise policy (used by the
+    /// desktop shell and tests). Policy files are read separately with
+    /// [`Policy::load_strict`].
+    pub fn new_with_policy(data_dir: Option<PathBuf>, policy: Policy) -> Self {
+        Self::create_with_policy(data_dir, None, policy)
+    }
+
     /// Create an ephemeral browser that never touches disk.
     pub fn ephemeral() -> Self {
         Self::create(None, None)
@@ -246,11 +265,35 @@ impl Browser {
         Self::create(data_dir, start)
     }
 
+    /// Browser with a profile, start target and explicit policy.
+    pub fn with_start_and_policy(
+        data_dir: Option<PathBuf>,
+        start: Option<String>,
+        policy: Policy,
+    ) -> Self {
+        Self::create_with_policy(data_dir, start, policy)
+    }
+
+    /// The active enterprise policy (read-only).
+    pub fn policy(&self) -> &Policy {
+        &self.policy
+    }
+
     fn create(data_dir: Option<PathBuf>, start: Option<String>) -> Self {
+        let policy = Policy::load(data_dir.as_deref());
+        Self::create_with_policy(data_dir, start, policy)
+    }
+
+    fn create_with_policy(
+        data_dir: Option<PathBuf>,
+        start: Option<String>,
+        policy: Policy,
+    ) -> Self {
+        let policy = Arc::new(policy);
         let net = Arc::new(Net::new());
         let (job_tx, job_rx) = bounded::<Job>(JOB_QUEUE);
         let (res_tx, res_rx) = unbounded::<JobResult>();
-        spawn_workers(net.clone(), job_rx, res_tx);
+        spawn_workers(net.clone(), policy.clone(), job_rx, res_tx);
 
         let loaded = data_dir.as_ref().and_then(|d| load_state(d));
         let mut b = Browser {
@@ -261,6 +304,8 @@ impl Browser {
             history: Vec::new(),
             bookmarks: Vec::new(),
             settings: Settings::default(),
+            policy: policy.clone(),
+            closed_tabs: VecDeque::new(),
             toasts: VecDeque::new(),
             storage: BTreeMap::new(),
             next_id: 1,
@@ -292,25 +337,48 @@ impl Browser {
         if !restored {
             b.seed_fresh();
         }
-        if let Some(start) = start {
-            if !start.trim().is_empty() {
-                // Reuse a lone fresh New Tab; otherwise open the target in a
-                // new tab (for restored sessions).
-                let reuse = b.tabs.len() == 1 && state::is_newtab_url(&b.active().url);
-                if reuse {
-                    let id = b.active_tab;
-                    b.navigate_input(id, &start);
-                } else {
-                    let space = b.active_space;
-                    if let Some(id) = b.open_tab_in_space_impl(space, None) {
-                        b.navigate_input(id, &start);
-                    }
+        b.apply_policy_settings();
+        let start_trimmed = start.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        if let Some(start) = start_trimmed {
+            // Reuse a lone fresh New Tab; otherwise open the target in a new
+            // tab (for restored sessions).
+            let reuse = b.tabs.len() == 1 && state::is_newtab_url(&b.active().url);
+            if reuse {
+                let id = b.active_tab;
+                b.navigate_input(id, start);
+            } else {
+                let space = b.active_space;
+                if let Some(id) = b.open_tab_in_space_impl(space, None) {
+                    b.navigate_input(id, start);
                 }
+            }
+        } else if !restored {
+            if let Some(home) = b.policy.homepage.clone() {
+                let id = b.active_tab;
+                b.navigate_input(id, &home);
             }
         }
         b.ensure_active_loaded();
         b.settle();
         b
+    }
+
+    fn apply_policy_settings(&mut self) {
+        if let Some(v) = &self.policy.force_theme {
+            self.settings.theme = v.clone();
+        }
+        if let Some(v) = &self.policy.force_ui_style {
+            self.settings.ui_style = v.clone();
+        }
+        if let Some(v) = &self.policy.force_region {
+            self.settings.region = v.clone();
+        }
+        if let Some(v) = self.policy.force_ambient {
+            self.settings.ambient = v;
+        }
+        if let Some(v) = &self.policy.force_weather {
+            self.settings.weather = v.clone();
+        }
     }
 
     fn seed_fresh(&mut self) {
@@ -835,6 +903,13 @@ impl Browser {
             region: self.settings.region.clone(),
             ambient: self.settings.ambient,
             weather: self.settings.weather.clone(),
+            managed: self.policy.is_managed(),
+            policy_summary: self.policy.summary(),
+            lock_theme: self.policy.locks_theme(),
+            lock_style: self.policy.locks_style(),
+            lock_region: self.policy.locks_region(),
+            lock_ambient: self.policy.locks_ambient(),
+            lock_weather: self.policy.locks_weather(),
             history_count: self.history.len(),
             bookmark_count: self.bookmarks.len(),
             storage_bytes: self.storage_bytes(),
@@ -1013,7 +1088,19 @@ impl Browser {
             ),
             Ok(url) => match url.scheme() {
                 "http" | "https" => match validate_http_url(&url) {
-                    Ok(()) => LoadKind::Remote(url),
+                    Ok(()) => match self.policy.check_url(&url) {
+                        Ok(()) => LoadKind::Remote(url),
+                        Err(msg) => LoadKind::Invalid(
+                            PageError::new(
+                                PageErrorKind::Policy,
+                                "Blocked by organization policy",
+                                format!("{msg}. Contact your administrator if you need access."),
+                                target,
+                                false,
+                            ),
+                            target.to_string(),
+                        ),
+                    },
                     Err(e) => LoadKind::Invalid(error_from_net(e, target), target.to_string()),
                 },
                 "aura" => match parse_aura_url(&url) {
@@ -1435,7 +1522,12 @@ impl Browser {
         self.active_space = space_id;
         self.set_space_last_tab(space_id, id);
         self.mark_dirty();
-        let target = url.unwrap_or_else(|| "aura://newtab".to_string());
+        let target = url.unwrap_or_else(|| {
+            self.policy
+                .homepage
+                .clone()
+                .unwrap_or_else(|| "aura://newtab".to_string())
+        });
         self.begin_load(id, &target, true);
         Some(id)
     }
@@ -1448,6 +1540,16 @@ impl Browser {
             return;
         };
         let space_id = self.tabs[pos].space_id;
+        let closed_url = self.tabs[pos].url.clone();
+        if is_valid_tab_url(&closed_url) && !is_newtab_url(&closed_url) {
+            self.closed_tabs.push_back(ClosedTab {
+                url: closed_url,
+                space_id,
+            });
+            while self.closed_tabs.len() > 20 {
+                self.closed_tabs.pop_front();
+            }
+        }
         let was_active = self.active_tab == tab_id;
         self.tabs.remove(pos);
         let replacement = self
@@ -1524,6 +1626,48 @@ impl Browser {
         self.mark_dirty();
         self.refresh_internal_pages();
         self.settle();
+    }
+
+    /// Reopen the most recently closed tab (up to 20 remembered this session).
+    pub fn reopen_closed_tab(&mut self) -> Option<u64> {
+        while let Some(closed) = self.closed_tabs.pop_back() {
+            if self.tabs.len() >= state::MAX_TABS {
+                self.closed_tabs.clear();
+                return None;
+            }
+            let space_id = if self.spaces.iter().any(|s| s.id == closed.space_id) {
+                closed.space_id
+            } else {
+                self.active_space
+            };
+            if let Some(id) = self.open_tab_in_space_impl(space_id, Some(closed.url)) {
+                return Some(id);
+            }
+        }
+        None
+    }
+
+    fn remove_history_inner(&mut self, url: &str, visited_at: i64) -> bool {
+        let Some(pos) = self
+            .history
+            .iter()
+            .position(|h| h.url == url && h.visited_at == visited_at)
+        else {
+            return false;
+        };
+        self.history.remove(pos);
+        self.mark_dirty();
+        true
+    }
+
+    /// Remove one history entry matching both URL and visit timestamp.
+    pub fn remove_history_entry(&mut self, url: &str, visited_at: i64) -> bool {
+        let removed = self.remove_history_inner(url, visited_at);
+        if removed {
+            self.refresh_internal_pages();
+            self.settle();
+        }
+        removed
     }
 
     pub fn activate_tab(&mut self, tab_id: u64) {
@@ -1746,6 +1890,9 @@ impl Browser {
     }
 
     pub fn set_theme(&mut self, theme: &str) {
+        if self.policy.locks_theme() {
+            return;
+        }
         let theme = match theme {
             "dark" => "dark",
             "light" => "light",
@@ -1760,6 +1907,9 @@ impl Browser {
 
     /// Switch between Material 3 (`"material"`) and Liquid Glass (`"glass"`).
     pub fn set_ui_style(&mut self, style: &str) {
+        if self.policy.locks_style() {
+            return;
+        }
         let style = match style {
             "material" => "material",
             "glass" => "glass",
@@ -1775,6 +1925,9 @@ impl Browser {
     /// Switch the regional aesthetic: `"classic"`, `"chinese"`, `"japanese"`
     /// or `"british"`.
     pub fn set_region(&mut self, region: &str) {
+        if self.policy.locks_region() {
+            return;
+        }
         let region = match region {
             "classic" => "classic",
             "chinese" => "chinese",
@@ -1791,6 +1944,9 @@ impl Browser {
 
     /// Toggle the ambient local-time / weather backdrop (on by default).
     pub fn set_ambient(&mut self, enabled: bool) {
+        if self.policy.locks_ambient() {
+            return;
+        }
         if self.settings.ambient == enabled {
             return;
         }
@@ -1802,6 +1958,9 @@ impl Browser {
 
     /// Select the ambient weather mood. Unknown values are ignored.
     pub fn set_weather(&mut self, weather: &str) {
+        if self.policy.locks_weather() {
+            return;
+        }
         let weather = match weather {
             "auto" => "auto",
             "clear" => "clear",
@@ -2102,6 +2261,12 @@ impl Browser {
             InternalAction::SetRegion(region) => self.set_region(&region),
             InternalAction::SetAmbient(enabled) => self.set_ambient(enabled),
             InternalAction::SetWeather(weather) => self.set_weather(&weather),
+            InternalAction::RemoveHistory { url, visited_at } => {
+                if self.remove_history_inner(&url, visited_at) {
+                    self.refresh_internal_pages();
+                    self.push_toast("Removed from history");
+                }
+            }
         }
         let _ = source_tab;
     }
@@ -2130,6 +2295,15 @@ impl Browser {
                 generation,
                 action.handle,
                 FetchOutcome::failure(e.to_string()),
+            ));
+            return;
+        }
+        if let Err(msg) = self.policy.check_url(&url) {
+            self.ready_api.push_back((
+                tab_id,
+                generation,
+                action.handle,
+                FetchOutcome::failure(format!("Blocked by policy: {msg}")),
             ));
             return;
         }
@@ -2673,6 +2847,12 @@ impl Browser {
                 entry: ImageEntry::Failed(short(&e.to_string(), 140)),
             };
         }
+        if let Err(msg) = self.policy.check_url(&url) {
+            return ImageHandle {
+                key: format!("blocked:{src}"),
+                entry: ImageEntry::Failed(short(&format!("Blocked by policy: {msg}"), 140)),
+            };
+        }
         let key = url.to_string();
         if let Some(entry) = self.images.get(&key) {
             return ImageHandle {
@@ -3053,6 +3233,13 @@ mod page_compile_tests {
                 region: "classic".into(),
                 ambient: true,
                 weather: "auto".into(),
+                managed: false,
+                policy_summary: String::new(),
+                lock_theme: false,
+                lock_style: false,
+                lock_region: false,
+                lock_ambient: false,
+                lock_weather: false,
                 history_count: 1,
                 bookmark_count: 1,
                 storage_bytes: 0,

@@ -4,7 +4,7 @@
 //! Lua VM → widget tree → callbacks/fetch/storage → persistence.
 
 use aura_aui::widget::{PropValue, WidgetNode};
-use aura_browser::{Browser, ImageEntry, PageErrorKind, TabStatus};
+use aura_browser::{Browser, ImageEntry, PageErrorKind, Policy, TabStatus};
 use aura_logic::CallbackRef;
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
+use url::Url;
 
 // ---------------------------------------------------------------------------
 // Tiny HTTP test server
@@ -271,6 +272,21 @@ script {
   local done: boolean = false
   function onLoad(): void
     browser.after(30, function() done = true end)
+  end
+}
+"#,
+        ),
+        "/policy-fetch" => Resp::new(200).aui(
+            r#"
+Page(title: "Policy Fetch") {
+  Column(padding: 24) { Text("result: ${result}") }
+}
+script {
+  local result: string = "loading"
+  function onLoad(): void
+    browser.fetch("http://blocked.test/secret", function(res)
+      if res.ok then result = res.body else result = "error: " .. tostring(res.error) end
+    end)
   end
 }
 "#,
@@ -896,4 +912,213 @@ fn back_and_forward_restore_history_entries() {
             .unwrap_or(false)
     }));
     assert_eq!(b.tab(tab).unwrap().history.len(), 2);
+}
+
+#[test]
+fn enterprise_policy_forces_settings_blocks_navigation_and_shows_managed_banner() {
+    let policy = Policy::parse_json(
+        br#"{
+          "version": 1,
+          "blocked_hosts": ["127.0.0.1"],
+          "force_theme": "dark",
+          "force_ui_style": "glass",
+          "force_region": "chinese",
+          "force_ambient": false,
+          "force_weather": "rain",
+          "homepage": "aura://history"
+        }"#,
+    )
+    .unwrap();
+    let mut b = Browser::new_with_policy(None, policy);
+    assert_eq!(b.settings.theme, "dark");
+    assert_eq!(b.settings.ui_style, "glass");
+    assert_eq!(b.settings.region, "chinese");
+    assert!(!b.settings.ambient);
+    assert_eq!(b.settings.weather, "rain");
+    assert!(b.policy().is_managed());
+    let tab = b.active_tab;
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(tab)
+            .map(|t| t.status == TabStatus::Ready)
+            .unwrap_or(false)
+    }));
+    // Fresh tab starts on the policy homepage.
+    assert_eq!(b.active().url, "aura://history");
+    assert!(text_contains(&b, tab, "History"));
+
+    // Attempts to change locked settings are ignored by the engine.
+    b.set_theme("light");
+    b.set_ui_style("material");
+    b.set_region("classic");
+    b.set_ambient(true);
+    b.set_weather("snow");
+    assert_eq!(b.settings.theme, "dark");
+    assert_eq!(b.settings.ui_style, "glass");
+    assert_eq!(b.settings.region, "chinese");
+    assert!(!b.settings.ambient);
+    assert_eq!(b.settings.weather, "rain");
+
+    // Blocked navigation produces a policy error page.
+    b.navigate_input(tab, "http://127.0.0.1:8787/blocked");
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(tab)
+            .map(|t| t.status == TabStatus::Error)
+            .unwrap_or(false)
+    }));
+    let err = b.active().error.clone().expect("policy error");
+    assert!(matches!(err.kind, PageErrorKind::Policy), "{:?}", err.kind);
+    assert!(
+        err.detail.contains("blocked by organization policy"),
+        "{}",
+        err.detail
+    );
+
+    // Internal pages stay reachable and Settings shows the managed notice.
+    b.navigate_input(tab, "aura://settings");
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(tab)
+            .map(|t| t.status == TabStatus::Ready)
+            .unwrap_or(false)
+    }));
+    assert!(text_contains(&b, tab, "Managed by your organization"));
+    assert!(text_contains(&b, tab, "Managed policies:"));
+    let data = b.internal_data_now();
+    assert!(data.managed);
+    assert!(data.lock_theme && data.lock_style && data.lock_region);
+    assert!(data.lock_ambient && data.lock_weather);
+
+    // New tabs also open the policy homepage.
+    let t2 = b.new_tab().unwrap();
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(t2)
+            .map(|t| t.status == TabStatus::Ready)
+            .unwrap_or(false)
+    }));
+    assert_eq!(b.active().url, "aura://history");
+}
+
+#[test]
+fn enterprise_policy_allows_listed_hosts_and_blocks_fetches_and_images() {
+    let server = Server::start();
+    let port = server.addr.rsplit(':').next().unwrap().to_string();
+    // Page origin is 127.0.0.1; only 127.0.0.1 is allowed, and the fetch
+    // target `blocked.test` + image target `localhost` are not.
+    let policy = Policy::parse_json(
+        br#"{"version":1,"blocked_hosts":["blocked.test"],"allowed_hosts":["127.0.0.1"]}"#,
+    )
+    .unwrap();
+    let mut b = Browser::new_with_policy(None, policy);
+    let tab = open_page(&mut b, &server, "/policy-fetch");
+    assert!(
+        wait_until(&mut b, 4.0, |b| {
+            texts(b, tab)
+                .iter()
+                .any(|t| t.contains("blocked by organization policy"))
+        }),
+        "{:?}",
+        texts(&b, tab)
+    );
+    // A host outside the allowlist is blocked before any request.
+    let tab2 = b.new_tab().unwrap();
+    b.navigate_input(tab2, &format!("http://localhost:{port}/hello"));
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(tab2)
+            .map(|t| t.status == TabStatus::Error)
+            .unwrap_or(false)
+    }));
+    let err = b.active().error.clone().expect("allowlist error");
+    assert!(matches!(err.kind, PageErrorKind::Policy));
+    assert!(err.detail.contains("allowed sites"), "{}", err.detail);
+
+    // Policy applies to image fetches too (no network request, safe error).
+    b.activate_tab(tab);
+    let handle = b.image_for(tab, &format!("http://localhost:{port}/pic.png"));
+    match handle.entry {
+        ImageEntry::Failed(msg) => assert!(msg.contains("Blocked by policy"), "{msg}"),
+        other => panic!("expected blocked image, got {other:?}"),
+    }
+}
+
+#[test]
+fn profile_policy_file_is_loaded_and_bad_files_are_reported() {
+    let dir = temp_dir("policy");
+    std::fs::create_dir_all(&dir).unwrap();
+    let policy = Policy::parse_json(
+        br#"{"version":1,"blocked_hosts":["*.blocked.test"],"https_only":true}"#,
+    )
+    .unwrap();
+    assert!(policy
+        .check_url(&Url::parse("https://blocked.test/").unwrap())
+        .is_err());
+    assert!(policy
+        .check_url(&Url::parse("http://example.com/").unwrap())
+        .is_err());
+    assert!(policy
+        .check_url(&Url::parse("https://example.com/").unwrap())
+        .is_ok());
+    std::fs::write(
+        dir.join("policy.json"),
+        br#"{"version":1,"force_theme":"dark"}"#,
+    )
+    .unwrap();
+    let mut b = Browser::new(Some(dir.clone()));
+    assert_eq!(b.settings.theme, "dark");
+    assert!(b.policy().is_managed());
+    // A broken policy is rejected by load_strict (the shell refuses to start).
+    std::fs::write(dir.join("policy.json"), br#"{"version":1,"unknown":1}"#).unwrap();
+    assert!(Policy::load_strict(Some(dir.as_path())).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn reopen_closed_tab_and_remove_history_entry() {
+    let server = Server::start();
+    let mut b = Browser::ephemeral();
+    let tab = open_page(&mut b, &server, "/hello");
+    assert!(wait_until(&mut b, 4.0, |b| {
+        b.tab(tab)
+            .map(|t| t.status == TabStatus::Ready && t.title == "Hello Aura")
+            .unwrap_or(false)
+    }));
+    b.close_tab(tab);
+    let reopened = b.reopen_closed_tab().expect("closed tab should reopen");
+    assert!(wait_until(&mut b, 4.0, |b| {
+        b.tab(reopened)
+            .map(|t| t.status == TabStatus::Ready && t.title == "Hello Aura")
+            .unwrap_or(false)
+    }));
+    // History entries can be removed individually (and via internal action).
+    assert!(b.history.iter().any(|h| h.url.ends_with("/hello")));
+    let entry = b
+        .history
+        .iter()
+        .find(|h| h.url.ends_with("/hello"))
+        .cloned()
+        .unwrap();
+    let ht = b.new_tab().unwrap();
+    b.navigate_input(ht, "aura://history");
+    assert!(wait_until(&mut b, 3.0, |b| {
+        b.tab(ht)
+            .map(|t| t.status == TabStatus::Ready)
+            .unwrap_or(false)
+    }));
+    fn find_widget(node: &WidgetNode, tag: &str, prop: &str, value: &str) -> Option<u64> {
+        if node.tag == tag && node.str_prop(prop) == Some(value) {
+            return Some(node.id);
+        }
+        node.children
+            .iter()
+            .find_map(|c| find_widget(c, tag, prop, value))
+    }
+    let tree = b.tree(ht).expect("history tree").clone();
+    let remove_id = find_widget(&tree, "IconButton", "tooltip", "Remove from history")
+        .expect("remove button present");
+    assert!(b.invoke_callback_by_id(ht, remove_id, "onTap", &[], true));
+    assert!(wait_until(&mut b, 3.0, |b| {
+        text_contains(b, ht, "No journeys yet")
+    }));
+    assert!(!b
+        .history
+        .iter()
+        .any(|h| h.url == entry.url && h.visited_at == entry.visited_at));
 }
