@@ -1,0 +1,129 @@
+Page(title: "AuraUI Guide", padding: 44, gap: 22, maxWidth: 920) {
+  Column(gap: 10) {
+    Badge(text: "AURAUI · LANGUAGE GUIDE", background: @(theme.accentSoft), color: @(theme.accentInk), size: 10.5)
+    Text("Build pages like you think.", family: serif, size: 52, color: @(theme.text))
+    Text("AuraUI is Aura's declarative interface language: Flutter-style widgets, explicit layout properties, and TypeLua for everything dynamic. No HTML, no CSS, no JavaScript.", size: 16, color: @(theme.muted), lineHeight: 1.55)
+    Row(gap: 10, align: center) {
+      Button("Open Aura Start", icon: "home", variant: "primary", onTap: goHome)
+      Button("Try Aura Search", icon: "search", variant: "secondary", onTap: goSearch)
+      Badge(text: "application/aui", background: @(theme.surface2), color: @(theme.muted), size: 11)
+    }
+  }
+
+  Card(width: fill, padding: 24, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) { Icon(name: "layers", size: 17, color: @(theme.accent)) }
+      Text("The shape of a page", size: 18, weight: 700)
+    }
+    Text("Every document is a single Page widget. Widgets take named properties and an optional block of children. Layout is part of the widget tree — there are no stylesheets and no selectors.", size: 14, color: @(theme.muted), lineHeight: 1.55)
+    Code("""Page(title: "Counter", padding: 36, gap: 16, maxWidth: 720) {
+  Column(gap: 12) {
+    Text("Count: ${count}", family: serif, size: 44)
+    Row(gap: 10) {
+      Button("Add one", icon: "plus", onTap: add)
+      Button("Reset", variant: "ghost", onTap: reset)
+    }
+  }
+}
+
+script {
+  local count: integer = 0
+  function add(): void count = count + 1 end
+  function reset(): void count = 0 end
+}""")
+    Text("A file is just a view block plus an optional script block. Scripts are real TypeLua, type-checked before anything runs.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+  }
+
+  Row(width: fill, gap: 18, align: start) {
+    Expanded {
+      Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(gap: 10, align: center) {
+          Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) { Icon(name: "layers", size: 17, color: @(theme.accentInk)) }
+          Text("Layout widgets", size: 16, weight: 700)
+        }
+        Text("Page, Column, Row, Stack, Positioned, Card, Scroll, Wrap, Center, SizedBox, Expanded, Spacer and Divider. Parents pass constraints; width and height accept a number, fill or auto. Gap, padding, align and justify are plain properties.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+        Wrap(gap: 7, runGap: 7) {
+          Chip("Page") Chip("Column") Chip("Row") Chip("Stack") Chip("Card") Chip("Scroll") Chip("Wrap") Chip("Center") Chip("SizedBox") Chip("Expanded") Chip("Spacer") Chip("Divider")
+        }
+      }
+    }
+    Expanded {
+      Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(gap: 10, align: center) {
+          Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) { Icon(name: "edit", size: 17, color: @(theme.accentInk)) }
+          Text("Content & controls", size: 16, weight: 700)
+        }
+        Text("Text, Code, Icon, Image, Button, IconButton, Link, TextField, Checkbox, Switch, Spinner, ProgressBar, Badge and Chip. Every visual property — color, size, weight, radius, shadow, variant — lives on the widget itself.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+        Wrap(gap: 7, runGap: 7) {
+          Chip("Text") Chip("Code") Chip("Icon") Chip("Image") Chip("Button") Chip("IconButton") Chip("Link") Chip("TextField") Chip("Checkbox") Chip("Switch") Chip("Spinner") Chip("ProgressBar") Chip("Badge") Chip("Chip")
+        }
+      }
+    }
+  }
+
+  Card(width: fill, padding: 24, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) { Icon(name: "sparkles", size: 17, color: @(theme.accent)) }
+      Text("Dynamic values without a template language", size: 18, weight: 700)
+    }
+    Text("Inside strings, write \${expression} to interpolate any TypeLua value. For any other property, wrap an expression in @( ... ). Event properties accept a bare function name, and If / ForEach control children conditionally.", size: 14, color: @(theme.muted), lineHeight: 1.55)
+    Code("""Column(gap: 10) {
+  Text("Hello ${name}, you have ${count} notes")
+  TextField(value: draft, placeholder: "New note", onChange: setDraft, onSubmit: addNote)
+  If(when: @(count == 0)) { Text("Nothing here yet", color: @(theme.muted)) }
+  ForEach(items: @(notes), as: "note") {
+    Checkbox(checked: note.done, label: note.text, onChange: @(function(v) toggle(note, v) end))
+  }
+}""")
+  }
+
+  Card(width: fill, padding: 24, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) { Icon(name: "shield", size: 17, color: @(theme.accentInk)) }
+      Text("Safe by construction", size: 18, weight: 700)
+    }
+    Text("Pages receive a small, typed browser API. They cannot touch the file system, spawn processes, load native code or escape the sandbox. Reads are capped, loops have a time budget, and memory is limited.", size: 14, color: @(theme.muted), lineHeight: 1.55)
+    Row(gap: 12, align: start, width: fill) {
+      Expanded {
+        Column(gap: 8) {
+          Row(gap: 8, align: center) { Badge(text: "browser.fetch", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("HTTP with same-origin and CORS rules", size: 13, color: @(theme.muted)) }
+          Row(gap: 8, align: center) { Badge(text: "browser.storage", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("Origin-scoped preferences (256 KiB max)", size: 13, color: @(theme.muted)) }
+          Row(gap: 8, align: center) { Badge(text: "browser.after", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("Timers that re-render on completion", size: 13, color: @(theme.muted)) }
+        }
+      }
+      Expanded {
+        Column(gap: 8) {
+          Row(gap: 8, align: center) { Badge(text: "browser.navigate", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("Move the current tab", size: 13, color: @(theme.muted)) }
+          Row(gap: 8, align: center) { Badge(text: "browser.open", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("Open a page or a clicked new tab", size: 13, color: @(theme.muted)) }
+          Row(gap: 8, align: center) { Badge(text: "browser.internal", background: @(theme.surface2), color: @(theme.accentInk), size: 11) Text("Only for built-in aura:// pages", size: 13, color: @(theme.muted)) }
+        }
+      }
+    }
+    Code("""script {
+  local fact: string = "loading…"
+  function onLoad(): void
+    browser.fetch("/api/plant", function(res)
+      if res.ok then fact = res.body else fact = "unavailable" end
+    end)
+  end
+}""")
+    Text("Lua's unsafe libraries (io, os, debug, package), load, require and string.dump are removed. Each page runs in its own VM with a 48 MiB memory cap and a wall-clock budget on every entry point. TypeLua types are erased by the real TypeLua compiler before the VM ever sees the code.", size: 13.5, color: @(theme.muted), lineHeight: 1.55)
+  }
+
+  Card(width: fill, padding: 24, radius: 20, gap: 12, gradient: @({theme.accentSoft, theme.surface}), border: "#00000000", shadow: "none") {
+    Row(gap: 12, align: center) {
+      Icon(name: "leaf", size: 20, color: @(theme.accent))
+      Text("This page is the proof", size: 17, weight: 700)
+    }
+    Text("You are reading a live AuraUI document, rendered by the same layout engine and running in the same sandbox as every other page. Explore Aura Search to see async fetch, or run the local Garden demo for a fuller site.", size: 14, color: @(theme.muted), lineHeight: 1.55)
+    Row(gap: 10) {
+      Button("Open Aura Start", icon: "home", variant: "primary", onTap: goHome)
+      Button("Open Aura Search", icon: "search", variant: "soft", onTap: goSearch)
+    }
+  }
+}
+
+script {
+  function goHome(): void browser.internal.open("aura://newtab", false) end
+  function goSearch(): void browser.internal.open("aura://search", false) end
+}

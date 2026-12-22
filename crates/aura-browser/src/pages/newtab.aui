@@ -1,0 +1,165 @@
+Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
+  Row(width: fill, align: end, justify: spaceBetween) {
+    Column(gap: 2) {
+      Text(@(greeting()), family: serif, size: 50, color: @(theme.text))
+      Text("Where shall we wander today?", size: 15.5, color: @(theme.muted))
+    }
+    Column(align: end, gap: 8) {
+      Badge(text: @(dateLine()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 12)
+      Text("A calm corner of the typed web", size: 12, color: @(theme.muted))
+    }
+  }
+
+  Card(width: fill, padding: 8, radius: 20, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 0) {
+    Row(gap: 8, align: center, width: fill) {
+      Expanded {
+        TextField(value: @(query), placeholder: "Search the web with Aura Search", icon: "search", size: 16, onChange: onQuery, onSubmit: submitQuery)
+      }
+      Button("Search", icon: "arrow-right", onTap: submitQuery, size: "lg")
+    }
+  }
+
+  Wrap(gap: 10, runGap: 10) {
+    Chip("AuraUI Guide", icon: "book", onTap: goGuide)
+    Chip("History", icon: "clock", onTap: goHistory)
+    Chip("Bookmarks", icon: "bookmark", onTap: goBookmarks)
+    Chip("Settings", icon: "settings", onTap: goSettings)
+    Chip("Garden demo · localhost:8787", icon: "leaf", onTap: goGarden)
+  }
+
+  Row(width: fill, gap: 18, align: start) {
+    Expanded {
+      Card(width: fill, padding: 20, radius: 18, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(width: fill, align: center, justify: spaceBetween) {
+          Text("Recent journeys", size: 14, weight: 700, color: @(theme.text))
+          IconButton(icon: "arrow-up-right", size: "sm", tooltip: "All history", onTap: goHistory)
+        }
+        If(when: @(#recent() == 0)) {
+          Column(padding: 8, gap: 4) {
+            Text("A blank page, for now.", size: 15, weight: 600)
+            Text("Pages you visit will gather here.", size: 13, color: @(theme.muted))
+          }
+        }
+        ForEach(items: @(recent()), as: "h") {
+          Row(gap: 12, align: center, width: fill) {
+            Card(padding: 8, radius: 10, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+              Icon(name: "clock", size: 15, color: @(theme.accent))
+            }
+            Expanded {
+              Column(gap: 1) {
+                Text(@(h.title), size: 14, weight: 600, maxLines: 1, color: @(theme.text))
+                Text("${hostOf(h.url)} · ${timeAgo(h.visitedAt)}", size: 12, color: @(theme.muted), maxLines: 1)
+              }
+            }
+            IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open page", onTap: @(function() go(h.url) end))
+          }
+        }
+      }
+    }
+    Expanded {
+      Card(width: fill, padding: 20, radius: 18, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(width: fill, align: center, justify: spaceBetween) {
+          Text("Your spaces", size: 14, weight: 700, color: @(theme.text))
+          Badge(text: "CURATED BY YOU", background: @(theme.accentSoft), color: @(theme.accentInk), size: 9.5)
+        }
+        ForEach(items: @(spaces()), as: "sp") {
+          Row(gap: 12, align: center, width: fill) {
+            Card(padding: 8, radius: 10, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+              Icon(name: "layers", size: 15, color: @(theme.accent))
+            }
+            Expanded {
+              Column(gap: 1) {
+                Text(@(sp.name), size: 14, weight: 600, maxLines: 1)
+                Text("${tostring(sp.tabCount)} ${sp.tabCount == 1 and "tab" or "tabs"}${sp.active and " · active" or ""}", size: 12, color: @(theme.muted), maxLines: 1)
+              }
+            }
+            IconButton(icon: "arrow-right", size: "sm", tooltip: "Switch to this space", disabled: @(sp.active), onTap: @(function() switchTo(sp.id) end))
+          }
+        }
+      }
+    }
+  }
+
+  Card(width: fill, padding: 22, radius: 18, gap: 8, gradient: @({theme.accentSoft, theme.surface}), border: "#00000000", shadow: "none") {
+    Row(gap: 12, align: center) {
+      Icon(name: "leaf", size: 20, color: @(theme.accent))
+      Text("A quieter web", size: 15, weight: 700)
+    }
+    Text("Aura renders AuraUI documents and runs TypeLua scripts in a sandboxed Lua VM — no HTML, no CSS, no JavaScript. Try the local Garden demo or open the AuraUI guide to see how pages are built.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+  }
+}
+
+script {
+  local query: string = ""
+
+  function nowInfo(): any
+    return browser.now()
+  end
+
+  function greeting(): string
+    local h: number = nowInfo().hour
+    if h < 5 then return "Good night." end
+    if h < 12 then return "Good morning." end
+    if h < 18 then return "Good afternoon." end
+    return "Good evening."
+  end
+
+  function dateLine(): string
+    local now: any = nowInfo()
+    local months: string[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+    return tostring(now.weekday) .. " · " .. months[now.month] .. " " .. tostring(now.day)
+  end
+
+  function recent(): any
+    local all: any = browser.internal.history("")
+    local out: any = {}
+    for i = 1, #all do
+      if i > 4 then break end
+      table.insert(out, all[i])
+    end
+    return out
+  end
+
+  function spaces(): any
+    return browser.internal.spaces()
+  end
+
+  function onQuery(v: string): void
+    query = v
+  end
+
+  function submitQuery(): void
+    local trimmed: string = string.match(query, "^%s*(.-)%s*$") or ""
+    if trimmed ~= "" then
+      browser.navigate("aura://search?q=" .. browser.encode(trimmed))
+    end
+  end
+
+  function go(url: string): void
+    browser.internal.open(url, false)
+  end
+
+  function goGuide(): void go("aura://guide") end
+  function goHistory(): void go("aura://history") end
+  function goBookmarks(): void go("aura://bookmarks") end
+  function goSettings(): void go("aura://settings") end
+  function goGarden(): void go("http://127.0.0.1:8787") end
+
+  function switchTo(id: integer): void
+    browser.internal.switchSpace(id)
+  end
+
+  function hostOf(url: string): string
+    local rest: string = string.gsub(url, "^%a+://", "")
+    rest = string.gsub(rest, "^www%.", "")
+    return string.match(rest, "^[^/]+") or rest
+  end
+
+  function timeAgo(ts: integer): string
+    local diff: number = browser.time() - ts
+    if diff < 60 then return "just now" end
+    if diff < 3600 then return tostring(math.floor(diff / 60)) .. "m ago" end
+    if diff < 86400 then return tostring(math.floor(diff / 3600)) .. "h ago" end
+    return tostring(math.floor(diff / 86400)) .. "d ago"
+  end
+}

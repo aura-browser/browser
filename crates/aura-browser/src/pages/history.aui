@@ -1,0 +1,99 @@
+Page(title: "History", padding: 44, gap: 20, maxWidth: 920) {
+  Row(width: fill, align: end, justify: spaceBetween) {
+    Column(gap: 4) {
+      Text("History", family: serif, size: 48, color: @(theme.text))
+      Text("${tostring(count())} ${count() == 1 and "page" or "pages"} visited · kept only on this device", size: 14.5, color: @(theme.muted))
+    }
+    Button(@(clearLabel), icon: "trash", variant: @(confirming and "danger" or "outline"), onTap: clearAll)
+  }
+
+  Card(width: fill, padding: 8, radius: 18, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 0) {
+    TextField(value: @(query), icon: "search", placeholder: "Search history by title or address", size: 15.5, onChange: onQuery, onSubmit: noop)
+  }
+
+  Card(width: fill, padding: 12, radius: 20, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 2) {
+    If(when: @(#filtered() == 0)) {
+      Column(padding: 28, align: center, gap: 8) {
+        Card(padding: 14, radius: 400, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
+          Icon(name: "clock", size: 26, color: @(theme.accent))
+        }
+        Text("${query == "" and "No journeys yet" or "Nothing matches that search"}", size: 19, weight: 700)
+        Text("${query == "" and "Pages you visit will be remembered here, quietly." or "Try a different word or clear the search field."}", size: 13.5, color: @(theme.muted))
+      }
+    }
+    ForEach(items: @(filtered()), as: "h") {
+      Row(width: fill, gap: 12, align: center, padding: 8) {
+        Card(padding: 9, radius: 11, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+          Icon(name: "clock", size: 16, color: @(theme.accent))
+        }
+        Expanded {
+          Column(gap: 2) {
+            Text(@(h.title), size: 14.5, weight: 600, maxLines: 1, color: @(theme.text))
+            Text(@(prettyUrl(h.url)), size: 12.5, color: @(theme.muted), maxLines: 1)
+          }
+        }
+        Text(@(timeAgo(h.visitedAt)), size: 12, color: @(theme.muted))
+        IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open page", onTap: @(function() openUrl(h.url) end))
+      }
+    }
+  }
+}
+
+script {
+  local query: string = ""
+  local confirming: boolean = false
+  local clearLabel: string = "Clear history"
+
+  function filtered(): any
+    return browser.internal.history(query)
+  end
+
+  function count(): integer
+    local stats: any = browser.internal.stats()
+    return stats.historyCount
+  end
+
+  function onQuery(v: string): void
+    query = v
+    confirming = false
+    clearLabel = "Clear history"
+  end
+
+  function noop(): void end
+
+  function openUrl(url: string): void
+    browser.internal.open(url, false)
+  end
+
+  function clearAll(): void
+    if not confirming then
+      if count() == 0 then
+        browser.toast("History is already empty")
+        return
+      end
+      confirming = true
+      clearLabel = "Click again to clear"
+    else
+      confirming = false
+      clearLabel = "Clear history"
+      browser.internal.clearHistory()
+    end
+  end
+
+  function prettyUrl(url: string): string
+    local rest: string = string.gsub(url, "^%a+://", "")
+    rest = string.gsub(rest, "^www%.", "")
+    if string.sub(rest, -1) == "/" then
+      rest = string.sub(rest, 1, -2)
+    end
+    return rest
+  end
+
+  function timeAgo(ts: integer): string
+    local diff: number = browser.time() - ts
+    if diff < 60 then return "just now" end
+    if diff < 3600 then return tostring(math.floor(diff / 60)) .. "m ago" end
+    if diff < 86400 then return tostring(math.floor(diff / 3600)) .. "h ago" end
+    return tostring(math.floor(diff / 86400)) .. "d ago"
+  end
+}

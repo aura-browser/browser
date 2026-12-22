@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = ["crates/aura-net", "crates/aura-browser"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Aura contributors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2.5"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+crossbeam-channel = "0.5"
+reqwest = { version = "0.12.24", default-features = false, features = [
+    "blocking",
+    "rustls-tls-webpki-roots",
+    "gzip",
+    "brotli",
+    "deflate",
+    "http2",
+    "charset",
+] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+aura-aui = { path = "../aui/crates/aura-aui" }
+aura-logic = { path = "../logic/crates/aura-logic" }
+aura-net = { path = "crates/aura-net" }
+aura-browser = { path = "crates/aura-browser" }
+
+[profile.dev]
+opt-level = 1
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2

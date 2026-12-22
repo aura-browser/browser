@@ -1,0 +1,288 @@
+Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20, maxWidth: 940, scroll: true) {
+  Row(width: fill, align: center, gap: 12) {
+    Icon(name: "compass", size: 22, color: @(theme.accent))
+    Text("Aura Search", size: 16, weight: 700, color: @(theme.text))
+    Spacer()
+    Badge(text: "WIKIPEDIA + DUCKDUCKGO", background: @(theme.surface2), color: @(theme.muted), size: 9.5)
+  }
+
+  Row(width: fill) {
+    Expanded {
+      Card(width: fill, padding: 8, radius: 20, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 0) {
+        Row(gap: 8, align: center, width: fill) {
+          Expanded {
+            TextField(value: @(queryInput), icon: "search", placeholder: "Search Wikipedia and DuckDuckGo", size: 16, onChange: onQuery, onSubmit: submit)
+          }
+          Button("Search", icon: "arrow-right", onTap: submit, size: "lg")
+        }
+      }
+    }
+  }
+
+  If(when: @(q == "")) {
+    Card(width: fill, padding: 34, radius: 22, gap: 14, gradient: @({theme.accentSoft, theme.surface}), border: "#00000000", shadow: "none", align: center) {
+      Card(padding: 12, radius: 400, background: @(theme.surface), border: "#00000000", shadow: "none", gap: 0) {
+        Icon(name: "search", size: 24, color: @(theme.accent))
+      }
+      Text("Search the calm web.", family: serif, size: 40, color: @(theme.text))
+      Text("Aura Search gathers an instant answer from DuckDuckGo and articles from Wikipedia, then renders the results as a native AuraUI page. No trackers, no scripts from search engines, no HTML.", size: 14.5, color: @(theme.muted), lineHeight: 1.55)
+      Wrap(gap: 9, runGap: 9) {
+        Chip("photosynthesis", icon: "leaf", onTap: @(function() tryQuery("photosynthesis") end))
+        Chip("Rust programming language", icon: "code", onTap: @(function() tryQuery("Rust programming language") end))
+        Chip("Kyoto gardens", icon: "compass", onTap: @(function() tryQuery("Kyoto gardens") end))
+        Chip("mycelium networks", icon: "leaf", onTap: @(function() tryQuery("mycelium networks") end))
+      }
+    }
+  }
+
+  If(when: @(q != "" and phase == "loading")) {
+    Card(width: fill, padding: 24, radius: 18, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 14) {
+      Row(gap: 14, align: center) {
+        Spinner(size: 24, color: @(theme.accent))
+        Column(gap: 2) {
+          Text("Searching for “${q}”", size: 15, weight: 600)
+          Text("Asking Wikipedia and DuckDuckGo…", size: 13, color: @(theme.muted))
+        }
+      }
+    }
+  }
+
+  If(when: @(q != "" and abstractText != "")) {
+    Card(width: fill, padding: 24, radius: 20, gap: 10, gradient: @({theme.accentSoft, theme.surface}), border: "#00000000", shadow: "none") {
+      Row(gap: 8, align: center) {
+        Icon(name: "sparkles", size: 16, color: @(theme.accent))
+        Badge(text: "INSTANT ANSWER", background: @(theme.surface), color: @(theme.accentInk), size: 9.5)
+      }
+      Text(@(abstractTitle), size: 25, weight: 700, color: @(theme.text))
+      Text(@(abstractText), size: 15.5, color: @(theme.text), lineHeight: 1.55)
+      If(when: @(abstractUrl != "")) {
+        Row {
+          Button("Read source", icon: "external", variant: "secondary", onTap: @(function() openExternal(abstractUrl) end))
+        }
+      }
+    }
+  }
+
+  If(when: @(q != "" and #wikiResults > 0)) {
+    Column(gap: 10) {
+      Row(gap: 9, align: center) {
+        Icon(name: "book", size: 17, color: @(theme.accent))
+        Text("From Wikipedia", size: 16, weight: 700)
+        Badge(text: @(tostring(#wikiResults) .. " articles"), background: @(theme.surface2), color: @(theme.muted), size: 10)
+      }
+      ForEach(items: @(wikiResults), as: "r") {
+        Card(width: fill, padding: 18, radius: 16, gap: 8, background: @(theme.surface), border: @(theme.border), shadow: "none") {
+          Row(width: fill, align: center, gap: 10) {
+            Expanded {
+              Text(@(r.title), size: 18, weight: 700, color: @(theme.text))
+            }
+            IconButton(icon: "arrow-up-right", tooltip: "Read on Wikipedia", size: "sm", onTap: @(function() openWiki(r.title) end))
+          }
+          Text(@(r.snippet), size: 14, color: @(theme.muted), lineHeight: 1.5)
+        }
+      }
+    }
+  }
+
+  If(when: @(q != "" and #relatedItems > 0)) {
+    Column(gap: 10) {
+      Row(gap: 9, align: center) {
+        Icon(name: "compass", size: 17, color: @(theme.accent))
+        Text("Explore more", size: 16, weight: 700)
+      }
+      Card(width: fill, padding: 10, radius: 18, gap: 2, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        ForEach(items: @(relatedItems), as: "rel") {
+          Row(width: fill, gap: 10, align: center, padding: 6) {
+            Card(padding: 8, radius: 10, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+              Icon(name: "compass", size: 15, color: @(theme.accent))
+            }
+            Expanded {
+              Text(@(rel.text), size: 13.5, color: @(theme.text), maxLines: 2)
+            }
+            IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open result", onTap: @(function() openExternal(rel.url) end))
+          }
+        }
+      }
+    }
+  }
+
+  If(when: @(q != "" and phase == "done" and #wikiResults == 0 and abstractText == "" and #relatedItems == 0)) {
+    Card(width: fill, padding: 30, radius: 20, gap: 10, background: @(theme.surface), border: @(theme.border), shadow: "soft", align: center) {
+      Card(padding: 13, radius: 400, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+        Icon(name: "search", size: 24, color: @(theme.muted))
+      }
+      Text("No results for “${q}”", size: 21, weight: 700)
+      Text("Try a shorter phrase, a different spelling, or one of these ideas.", size: 14, color: @(theme.muted))
+      Wrap(gap: 9, runGap: 9) {
+        Chip("photosynthesis", icon: "leaf", onTap: @(function() tryQuery("photosynthesis") end))
+        Chip("Rust programming language", icon: "code", onTap: @(function() tryQuery("Rust programming language") end))
+        Chip("Kyoto gardens", icon: "compass", onTap: @(function() tryQuery("Kyoto gardens") end))
+      }
+      If(when: @(errorDetail != "")) {
+        Text(@(errorDetail), size: 12.5, color: @(theme.warm))
+      }
+      Row {
+        Button("Try again", icon: "reload", variant: "secondary", onTap: retry)
+      }
+    }
+  }
+
+  If(when: @(q != "" and errorDetail != "" and phase == "done" and (#wikiResults > 0 or abstractText != "" or #relatedItems > 0))) {
+    Text("Some sources couldn't be reached: ${errorDetail}", size: 12.5, color: @(theme.warm))
+  }
+}
+
+script {
+  local q: string = ""
+  local queryInput: string = ""
+  local phase: string = "idle"
+  local wikiResults: any = {}
+  local abstractText: string = ""
+  local abstractTitle: string = ""
+  local abstractUrl: string = ""
+  local relatedItems: any = {}
+  local wikiFailed: boolean = false
+  local ddgFailed: boolean = false
+  local errorDetail: string = ""
+
+  function cleanSnippet(s: string): string
+    local out: string = string.gsub(s, "<.->", "")
+    out = string.gsub(out, "&quot;", "\"")
+    out = string.gsub(out, "&#039;", "'")
+    out = string.gsub(out, "&amp;", "&")
+    out = string.gsub(out, "&lt;", "<")
+    out = string.gsub(out, "&gt;", ">")
+    return out
+  end
+
+  function decodeSafe(text: string): any
+    local ok, data = pcall(json.decode, text)
+    if ok then return data end
+    return nil
+  end
+
+  function runSearch(): void
+    if q == "" then
+      phase = "idle"
+      return
+    end
+    phase = "loading"
+    wikiResults = {}
+    abstractText = ""
+    abstractTitle = ""
+    abstractUrl = ""
+    relatedItems = {}
+    wikiFailed = false
+    ddgFailed = false
+    errorDetail = ""
+
+    local remaining: integer = 2
+    local function finish(): void
+      if remaining <= 0 then
+        if #wikiResults == 0 and abstractText == "" and #relatedItems == 0 and wikiFailed and ddgFailed then
+          errorDetail = "Both Wikipedia and DuckDuckGo could not be reached."
+        end
+        phase = "done"
+      end
+    end
+
+    local wikiUrl: string = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" .. browser.encode(q) .. "&format=json&utf8=1&srlimit=6"
+    browser.fetch(wikiUrl, function(res)
+      if res.ok then
+        local data: any = decodeSafe(res.body)
+        if data ~= nil and data.query ~= nil and data.query.search ~= nil then
+          local arr: any = data.query.search
+          for i = 1, #arr do
+            local item: any = arr[i]
+            table.insert(wikiResults, { title = tostring(item.title), snippet = cleanSnippet(tostring(item.snippet)) })
+          end
+        else
+          wikiFailed = true
+          errorDetail = "Wikipedia returned an unexpected response."
+        end
+      else
+        wikiFailed = true
+        errorDetail = "Wikipedia: " .. tostring(res.error or ("HTTP " .. tostring(res.status)))
+      end
+      remaining = remaining - 1
+      finish()
+    end)
+
+    local ddgUrl: string = "https://api.duckduckgo.com/?q=" .. browser.encode(q) .. "&format=json&no_html=1&skip_disambig=1"
+    browser.fetch(ddgUrl, function(res)
+      if res.ok then
+        local data: any = decodeSafe(res.body)
+        if data ~= nil then
+          local a: string = tostring(data.AbstractText or "")
+          if a ~= "" then
+            abstractText = a
+            abstractTitle = tostring(data.Heading or q)
+            abstractUrl = tostring(data.AbstractURL or "")
+          end
+          local topics: any = data.RelatedTopics or {}
+          for i = 1, #topics do
+            if #relatedItems >= 5 then break end
+            local t: any = topics[i]
+            if t.FirstURL then
+              table.insert(relatedItems, { text = tostring(t.Text or t.FirstURL), url = tostring(t.FirstURL) })
+            elseif t.Topics then
+              for j = 1, #t.Topics do
+                if #relatedItems >= 5 then break end
+                local tt: any = t.Topics[j]
+                if tt.FirstURL then
+                  table.insert(relatedItems, { text = tostring(tt.Text or tt.FirstURL), url = tostring(tt.FirstURL) })
+                end
+              end
+            end
+          end
+        end
+      else
+        ddgFailed = true
+        if #errorDetail == 0 then
+          errorDetail = "DuckDuckGo: " .. tostring(res.error or ("HTTP " .. tostring(res.status)))
+        end
+      end
+      remaining = remaining - 1
+      finish()
+    end)
+  end
+
+  function onLoad(): void
+    local fromUrl: any = browser.query("q")
+    if fromUrl ~= nil then
+      q = tostring(fromUrl)
+    end
+    queryInput = q
+    if q ~= "" then
+      runSearch()
+    end
+  end
+
+  function onQuery(v: string): void
+    queryInput = v
+  end
+
+  function submit(): void
+    local trimmed: string = string.match(queryInput, "^%s*(.-)%s*$") or ""
+    if trimmed ~= "" then
+      browser.navigate("aura://search?q=" .. browser.encode(trimmed))
+    end
+  end
+
+  function tryQuery(term: string): void
+    browser.navigate("aura://search?q=" .. browser.encode(term))
+  end
+
+  function retry(): void
+    runSearch()
+  end
+
+  function openExternal(url: string): void
+    browser.open(url, true)
+  end
+
+  function openWiki(title: string): void
+    local slug: string = string.gsub(title, " ", "_")
+    browser.open("https://en.wikipedia.org/wiki/" .. browser.encode(slug), true)
+  end
+}
