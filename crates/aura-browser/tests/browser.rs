@@ -729,7 +729,7 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
     let dir = temp_dir("design");
     {
         let mut b = Browser::new(Some(dir.clone()));
-        assert_eq!(b.settings.ui_style, "material");
+        assert_eq!(b.settings.ui_style, "vintage");
         assert_eq!(b.settings.region, "japanese");
         let classic_bg = b.theme_tokens().bg;
         b.set_ui_style("glass");
@@ -737,6 +737,17 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
         assert_eq!(b.settings.ui_style, "glass");
         assert_eq!(b.settings.region, "chinese");
         assert_ne!(b.theme_tokens().bg, classic_bg);
+        // Vintage is valid and has its own archive palette, independent of
+        // the regional palette chosen for Material / Glass.
+        let glass_bg = b.theme_tokens().bg;
+        b.set_ui_style("vintage");
+        assert_eq!(b.settings.ui_style, "vintage");
+        assert_eq!(b.theme_tokens().bg, classic_bg);
+        assert_ne!(b.theme_tokens().bg, glass_bg);
+        b.set_region("classic");
+        assert_eq!(b.theme_tokens().bg, classic_bg);
+        b.set_region("chinese");
+        b.set_ui_style("glass");
         // Invalid values are ignored rather than persisted.
         b.set_ui_style("neon");
         b.set_region("mars");
@@ -849,7 +860,7 @@ fn malicious_state_file_is_sanitized() {
     assert!(b.bookmarks.is_empty());
     assert!(b.storage_origin("file:///origin").is_none());
     assert_eq!(b.settings.theme, "light");
-    assert_eq!(b.settings.ui_style, "material");
+    assert_eq!(b.settings.ui_style, "vintage");
     assert_eq!(b.settings.region, "japanese");
     assert!(b.settings.ambient);
     assert_eq!(b.settings.weather, "auto");
@@ -1153,6 +1164,18 @@ fn focus_page_renders_and_runs_a_countdown_timer() {
     assert!(b.invoke_callback_by_id(tab, short_id, "onTap", &[], true));
     assert!(wait_until(&mut b, 3.0, |b| text_contains(b, tab, "05:00")));
     assert!(text_contains(&b, tab, "Short break · 5 minutes"));
+    assert!(
+        b.toasts()
+            .iter()
+            .any(|t| t.text.contains("Switched to Short break")),
+        "mode switch should emit a local toast, got {:?}",
+        b.toasts()
+    );
+    assert!(
+        !b.toasts().iter().any(|t| t.text.contains("Script error")),
+        "mode switch must not raise a script error: {:?}",
+        b.toasts()
+    );
 
     // Start the timer: the label flips to Pause and the countdown ticks.
     let tree = b.tree(tab).expect("focus tree").clone();

@@ -35,9 +35,23 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Spacer()
       Text(@(styleBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
-    Text("Material 3 is quiet and structured; Liquid Glass adds translucent layers and soft light. Both pair with every palette and with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("Vintage 1999 is the archive look — aged paper, ink green, vermilion and brass. Material 3 is quiet and structured; Liquid Glass adds translucent layers and soft light. All three pair with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Row(width: fill, gap: 12) {
+      Expanded {
+        Card(width: fill, padding: 14, radius: 14, gap: 9, background: @(theme.surface2), border: @(theme.border), shadow: "none") {
+          Row(gap: 8, align: center) {
+            Icon(name: "compass", size: 15, color: @(theme.accent))
+            Text("Vintage 1999", size: 13.5, weight: 700)
+          }
+          Row(gap: 6, align: center) {
+            Card(width: 26, height: 10, padding: 0, radius: 2, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
+            Card(width: 18, height: 10, padding: 0, radius: 2, background: @(theme.surface2), border: @(theme.warm), shadow: "none", gap: 0) {}
+            Card(width: 10, height: 10, padding: 0, radius: 2, background: @(theme.surface), border: @(theme.border), shadow: "none", gap: 0) {}
+          }
+          Text("Aged folios, ink, vermilion seals and brass rules.", size: 12, color: @(theme.muted), lineHeight: 1.45)
+        }
+      }
       Expanded {
         Card(width: fill, padding: 14, radius: 14, gap: 9, background: @(theme.surface2), border: @(theme.border), shadow: "none") {
           Row(gap: 8, align: center) {
@@ -69,6 +83,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     }
 
     Row(width: fill, gap: 10, align: center) {
+      Button("Vintage 1999", icon: "compass", variant: @(isVintage() and "primary" or "outline"), disabled: @(locked("style")), onTap: setVintage)
       Button("Material", icon: "layers", variant: @(isMaterial() and "primary" or "outline"), disabled: @(locked("style")), onTap: setMaterial)
       Button("Liquid Glass", icon: "sparkles", variant: @(isGlass() and "primary" or "outline"), disabled: @(locked("style")), onTap: setGlass)
       Spacer()
@@ -86,10 +101,13 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     Text("A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Wrap(gap: 10, runGap: 10) {
-      Button("Classic", icon: "leaf", variant: @(isRegion("classic") and "primary" or "outline"), disabled: @(locked("region")), onTap: setClassic)
-      Button("新中式", icon: "book", variant: @(isRegion("chinese") and "primary" or "outline"), disabled: @(locked("region")), onTap: setChinese)
-      Button("和風", icon: "sun", variant: @(isRegion("japanese") and "primary" or "outline"), disabled: @(locked("region")), onTap: setJapanese)
-      Button("British", icon: "shield", variant: @(isRegion("british") and "primary" or "outline"), disabled: @(locked("region")), onTap: setBritish)
+      Button("Classic", icon: "leaf", variant: @(isRegion("classic") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setClassic)
+      Button("新中式", icon: "book", variant: @(isRegion("chinese") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setChinese)
+      Button("和風", icon: "sun", variant: @(isRegion("japanese") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setJapanese)
+      Button("British", icon: "shield", variant: @(isRegion("british") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setBritish)
+    }
+    If(when: @(isVintage())) {
+      Text("Vintage 1999 keeps its own archive palette. Switch to Material 3 or Liquid Glass to apply a regional palette.", size: 12, color: @(theme.muted), lineHeight: 1.45)
     }
 
     Card(width: fill, padding: 15, radius: 16, gap: 5, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
@@ -243,6 +261,10 @@ script {
     return tostring(s.weather)
   end
 
+  function isVintage(): boolean
+    return styleName() == "vintage"
+  end
+
   function isMaterial(): boolean
     return styleName() == "material"
   end
@@ -261,16 +283,19 @@ script {
   end
 
   function styleBadge(): string
+    if isVintage() then return "Vintage 1999" end
     if isGlass() then return "Liquid Glass" end
     return "Material 3"
   end
 
   function styleNote(): string
+    if isVintage() then return "Paper, ink and brass." end
     if isGlass() then return "Translucent, luminous, tactile." end
     return "Tonal, structured, clear."
   end
 
   function regionBadge(): string
+    if isVintage() then return "Archive" end
     local r: string = regionName()
     if r == "chinese" then return "新中式" end
     if r == "japanese" then return "和風 · Sakura" end
@@ -279,6 +304,7 @@ script {
   end
 
   function regionTitle(): string
+    if isVintage() then return "Vintage 1999 · The Archive" end
     local r: string = regionName()
     if r == "chinese" then return "新中式 · 宣纸与朱砂" end
     if r == "japanese" then return "和風 · 淡粉桜" end
@@ -287,6 +313,9 @@ script {
   end
 
   function regionNote(): string
+    if isVintage() then
+      return "Aged ivory paper, ink-green, vermilion wax seals and antique brass — a retro-futurist archive with Cormorant & Cinzel typography, engraved astrolabes and quiet halftone texture."
+    end
     local r: string = regionName()
     if r == "chinese" then
       return "米色宣纸、朱砂印章、青瓷与鎏金；月洞窗、祥云与墨色远山在留白中若隐若现。"
@@ -328,6 +357,7 @@ script {
 
   function setLight(): void browser.internal.setTheme("light") end
   function setDark(): void browser.internal.setTheme("dark") end
+  function setVintage(): void browser.internal.setUiStyle("vintage") end
   function setMaterial(): void browser.internal.setUiStyle("material") end
   function setGlass(): void browser.internal.setUiStyle("glass") end
   function setClassic(): void browser.internal.setRegion("classic") end

@@ -201,7 +201,7 @@ impl Policy {
         self.force_ui_style = normalize_choice(
             "force_ui_style",
             &self.force_ui_style,
-            &["material", "glass"],
+            &["vintage", "material", "glass"],
         )?;
         self.force_region = normalize_choice(
             "force_region",

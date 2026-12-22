@@ -1905,12 +1905,14 @@ impl Browser {
         self.apply_theme_tokens();
     }
 
-    /// Switch between Material 3 (`"material"`) and Liquid Glass (`"glass"`).
+    /// Switch between Vintage 1999 (`"vintage"`), Material 3 (`"material"`)
+    /// and Liquid Glass (`"glass"`).
     pub fn set_ui_style(&mut self, style: &str) {
         if self.policy.locks_style() {
             return;
         }
         let style = match style {
+            "vintage" => "vintage",
             "material" => "material",
             "glass" => "glass",
             _ => return,
