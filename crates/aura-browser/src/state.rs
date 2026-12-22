@@ -21,7 +21,7 @@ pub const MAX_STORAGE_BYTES: usize = 256 * 1024;
 pub const MAX_TITLE_CHARS: usize = 200;
 
 pub const SPACE_COLORS: [&str; 6] = [
-    "#3E7C66", "#D98E63", "#6C7FD8", "#C46A8A", "#4F9DA6", "#A8843C",
+    "#D97C9B", "#E0A177", "#8E8FD0", "#7FA9B8", "#C9A45C", "#9A86B8",
 ];
 
 fn default_ui_style() -> String {
