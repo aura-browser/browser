@@ -714,18 +714,18 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
     {
         let mut b = Browser::new(Some(dir.clone()));
         assert_eq!(b.settings.ui_style, "material");
-        assert_eq!(b.settings.region, "classic");
+        assert_eq!(b.settings.region, "japanese");
         let classic_bg = b.theme_tokens().bg;
         b.set_ui_style("glass");
-        b.set_region("japanese");
+        b.set_region("chinese");
         assert_eq!(b.settings.ui_style, "glass");
-        assert_eq!(b.settings.region, "japanese");
+        assert_eq!(b.settings.region, "chinese");
         assert_ne!(b.theme_tokens().bg, classic_bg);
         // Invalid values are ignored rather than persisted.
         b.set_ui_style("neon");
         b.set_region("mars");
         assert_eq!(b.settings.ui_style, "glass");
-        assert_eq!(b.settings.region, "japanese");
+        assert_eq!(b.settings.region, "chinese");
         let tab = b.new_tab().unwrap();
         b.navigate_input(tab, "aura://settings");
         assert!(wait_until(&mut b, 3.0, |b| {
@@ -735,14 +735,14 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
         }));
         let data = b.internal_data_now();
         assert_eq!(data.ui_style, "glass");
-        assert_eq!(data.region, "japanese");
+        assert_eq!(data.region, "chinese");
         let rendered = texts(&b, tab);
         assert!(
             rendered.iter().any(|t| t.contains("Liquid Glass")),
             "settings page should display the active design language: {rendered:?}"
         );
         assert!(
-            rendered.iter().any(|t| t.contains("和風")),
+            rendered.iter().any(|t| t.contains("新中式")),
             "settings page should display the active regional aesthetic: {rendered:?}"
         );
         b.save_now();
@@ -751,7 +751,7 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
         let mut b = Browser::new(Some(dir.clone()));
         b.poll();
         assert_eq!(b.settings.ui_style, "glass");
-        assert_eq!(b.settings.region, "japanese");
+        assert_eq!(b.settings.region, "chinese");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -781,9 +781,7 @@ fn ambient_weather_settings_default_on_and_persist() {
         }));
         let rendered = texts(&b, tab);
         assert!(
-            rendered
-                .iter()
-                .any(|t| t.contains("Ambient time & weather")),
+            rendered.iter().any(|t| t.contains("Time & weather")),
             "settings page should expose ambient controls: {rendered:?}"
         );
         assert!(b.save_due_in().is_some());
@@ -836,7 +834,7 @@ fn malicious_state_file_is_sanitized() {
     assert!(b.storage_origin("file:///origin").is_none());
     assert_eq!(b.settings.theme, "light");
     assert_eq!(b.settings.ui_style, "material");
-    assert_eq!(b.settings.region, "classic");
+    assert_eq!(b.settings.region, "japanese");
     assert!(b.settings.ambient);
     assert_eq!(b.settings.weather, "auto");
     assert_eq!(b.spaces[0].name, "badname");

@@ -1,19 +1,17 @@
-Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
+Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Column(gap: 4) {
-    Text("Settings", family: serif, size: 48, color: @(theme.text))
-    Text("Shape Aura around the way you like to browse.", size: 14.5, color: @(theme.muted))
+    Text("Settings", family: serif, size: 46, color: @(theme.text))
+    Text("Make Aura feel like yours.", size: 14, color: @(theme.muted))
   }
 
-  Card(width: fill, padding: 22, radius: 20, gap: 16, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "sun", size: 17, color: @(theme.accent))
-      }
-      Text("Light & dark", size: 16, weight: 700)
+  Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 9, align: center) {
+      Icon(name: "sun", size: 17, color: @(theme.accent))
+      Text("Light & dark", size: 15.5, weight: 700)
       Spacer()
-      Badge(text: @(isDark() and "DARK MODE" or "LIGHT MODE"), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Badge(text: @(isDark() and "DARK" or "LIGHT"), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
     }
-    Text("Aura follows the light and dark palettes shared by its chrome and by AuraUI pages through the theme tokens.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("Aura's chrome and every AuraUI page share one palette, in light or dark.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(gap: 10, align: center) {
       Button("Light", icon: "sun", variant: @(isLight() and "primary" or "secondary"), onTap: setLight)
       Button("Dark", icon: "moon", variant: @(isDark() and "primary" or "secondary"), onTap: setDark)
@@ -21,33 +19,41 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
   }
 
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "layers", size: 17, color: @(theme.accent))
-      }
-      Text("Design language", size: 16, weight: 700)
+    Row(gap: 9, align: center) {
+      Icon(name: "layers", size: 17, color: @(theme.accent))
+      Text("Design language", size: 15.5, weight: 700)
       Spacer()
       Badge(text: @(styleBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
     }
-    Text("Choose the visual grammar of every surface: chrome, pages, cards, fields, buttons and overlays all follow it — and combine freely with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("Material 3 is quiet and structured; Liquid Glass adds translucent layers and soft light. Both pair with every palette and with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Row(width: fill, gap: 12) {
       Expanded {
-        Card(width: fill, padding: 14, radius: 14, gap: 6, gradient: @({"#EDF3FE", "#FFFFFF"}), border: "#D2E3FC", shadow: "soft") {
+        Card(width: fill, padding: 14, radius: 14, gap: 9, background: @(theme.surface2), border: @(theme.border), shadow: "none") {
           Row(gap: 8, align: center) {
-            Icon(name: "layers", size: 16, color: "#1A5FD0")
-            Text("Material 3", size: 14, weight: 700, color: "#1B2330")
+            Icon(name: "layers", size: 15, color: @(theme.accent))
+            Text("Material 3", size: 13.5, weight: 700)
           }
-          Text("Google / Android · tonal surfaces, pill controls, calm flat depth", size: 12.2, color: "#4D5A6E", lineHeight: 1.45)
+          Row(gap: 6, align: center) {
+            Card(width: 26, height: 10, padding: 0, radius: 5, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
+            Card(width: 18, height: 10, padding: 0, radius: 5, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {}
+            Card(width: 10, height: 10, padding: 0, radius: 5, background: @(theme.surface), border: @(theme.border), shadow: "none", gap: 0) {}
+          }
+          Text("Tonal surfaces, pill controls, flat depth — Google / Android.", size: 12, color: @(theme.muted), lineHeight: 1.45)
         }
       }
       Expanded {
-        Card(width: fill, padding: 14, radius: 22, gap: 6, gradient: @({"#F6D9EC", "#D5E8FA", "#FFFFFF"}), border: "#FFFFFF", shadow: "soft") {
+        Card(width: fill, padding: 14, radius: 22, gap: 9, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.surface), shadow: "soft") {
           Row(gap: 8, align: center) {
-            Icon(name: "sparkles", size: 16, color: "#7A3E9D")
-            Text("Liquid Glass", size: 14, weight: 700, color: "#1D2433")
+            Icon(name: "sparkles", size: 15, color: @(theme.accent))
+            Text("Liquid Glass", size: 13.5, weight: 700)
           }
-          Text("Apple-inspired · translucent layers, specular rims, aurora light", size: 12.2, color: "#4E586C", lineHeight: 1.45)
+          Row(gap: 6, align: center) {
+            Card(width: 26, height: 10, padding: 0, radius: 5, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
+            Card(width: 18, height: 10, padding: 0, radius: 5, gradient: @({theme.surface, theme.accentSoft}), border: "#00000000", shadow: "none", gap: 0) {}
+            Card(width: 10, height: 10, padding: 0, radius: 5, gradient: @({theme.surface, theme.sky}), border: @(theme.surface), shadow: "none", gap: 0) {}
+          }
+          Text("Translucent panels, specular rims, soft depth — Apple inspired.", size: 12, color: @(theme.muted), lineHeight: 1.45)
         }
       }
     }
@@ -61,15 +67,13 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
   }
 
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "compass", size: 17, color: @(theme.accentInk))
-      }
-      Text("Regional aesthetic", size: 16, weight: 700)
+    Row(gap: 9, align: center) {
+      Icon(name: "compass", size: 17, color: @(theme.accent))
+      Text("Regional palette", size: 15.5, weight: 700)
       Spacer()
       Badge(text: @(regionBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
     }
-    Text("Palette, display serif, ornament and texture drawn from a place — from Song-era paper and seals to indigo washi and British club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Wrap(gap: 10, runGap: 10) {
       Button("Classic", icon: "leaf", variant: @(isRegion("classic") and "primary" or "outline"), onTap: setClassic)
@@ -78,34 +82,32 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
       Button("British", icon: "shield", variant: @(isRegion("british") and "primary" or "outline"), onTap: setBritish)
     }
 
-    Card(width: fill, padding: 14, radius: 16, gap: 6, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
+    Card(width: fill, padding: 15, radius: 16, gap: 5, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
       Text(@(regionTitle()), size: 14, weight: 700)
-      Text(@(regionNote()), size: 13, color: @(theme.muted), lineHeight: 1.5)
+      Text(@(regionNote()), size: 13, color: @(theme.muted), lineHeight: 1.55)
     }
   }
 
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "sparkles", size: 17, color: @(theme.accent))
-      }
-      Text("Ambient time & weather", size: 16, weight: 700)
+    Row(gap: 9, align: center) {
+      Icon(name: "sparkles", size: 17, color: @(theme.accent))
+      Text("Time & weather", size: 15.5, weight: 700)
       Spacer()
       Badge(text: @(ambientBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
     }
-    Text("A living backdrop follows your local clock — dawn light, drifting clouds, a moon and stars, or rain that beads and slides down the glass. Choose a weather mood for its own calm motion; turn it off for a still, silent surface.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("Let the background follow your local time and weather — dawn light, stars, drifting clouds, snow or rain running down glass. Everything is drawn on this device; nothing is sent anywhere.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(width: fill, gap: 14, align: center) {
       Expanded {
         Column(gap: 2) {
           Text("Ambient atmosphere", size: 14, weight: 600)
-          Text("On by default · uses only your device clock; no network requests, no location access.", size: 12.5, color: @(theme.muted))
+          Text("On by default · uses only your device clock, no network or location access.", size: 12.5, color: @(theme.muted))
         }
       }
       Switch(checked: @(ambientOn()), label: "", onChange: setAmbient)
     }
     Divider(color: @(theme.border))
     Row(width: fill, gap: 10, align: center) {
-      Text("Weather mood", size: 13.5, weight: 600)
+      Text("Weather", size: 13.5, weight: 600)
       Spacer()
       Badge(text: @(clockLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
     }
@@ -121,11 +123,9 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
   }
 
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "shield", size: 17, color: @(theme.accentInk))
-      }
-      Text("Privacy & data", size: 16, weight: 700)
+    Row(gap: 9, align: center) {
+      Icon(name: "shield", size: 17, color: @(theme.accent))
+      Text("Privacy & data", size: 15.5, weight: 700)
     }
     Row(width: fill, gap: 14, align: center) {
       Expanded {
@@ -162,14 +162,12 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
   }
 
   Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
-    Row(gap: 10, align: center) {
-      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
-        Icon(name: "sparkles", size: 17, color: @(theme.accent))
-      }
-      Text("About Aura", size: 16, weight: 700)
+    Row(gap: 9, align: center) {
+      Icon(name: "info", size: 17, color: @(theme.accent))
+      Text("About Aura", size: 15.5, weight: 700)
     }
-    Text("Aura 0.1.0 · a calm browser for the typed web.", size: 14.5, weight: 600)
-    Text("Built from scratch in Rust. Pages are AuraUI documents — a Flutter-style widget language with no HTML and no CSS — and their logic is TypeLua, a typed superset of Lua that Aura type-erases with the real TypeLua compiler and runs inside a sandboxed Lua 5.4 VM. No JavaScript engine is involved.", size: 13.5, color: @(theme.muted), lineHeight: 1.55)
+    Text("Aura 0.1.0 · a calm browser for the typed web.", size: 14, weight: 600)
+    Text("Built from scratch in Rust. Pages are AuraUI documents — a Flutter-style widget language with no HTML or CSS — and their logic is TypeLua, a typed superset of Lua that Aura compiles with the real TypeLua compiler and runs inside a sandboxed Lua 5.4 VM. No JavaScript engine is involved.", size: 13.5, color: @(theme.muted), lineHeight: 1.55)
     Wrap(gap: 8, runGap: 8) {
       Chip("Rust", icon: "code")
       Chip("AuraUI", icon: "layers")
@@ -213,6 +211,11 @@ script {
     return tostring(s.region)
   end
 
+  function weatherName(): string
+    local s: any = currentSettings()
+    return tostring(s.weather)
+  end
+
   function isMaterial(): boolean
     return styleName() == "material"
   end
@@ -225,9 +228,14 @@ script {
     return regionName() == name
   end
 
+  function ambientOn(): boolean
+    local s: any = currentSettings()
+    return s.ambient == true
+  end
+
   function styleBadge(): string
-    if isGlass() then return "LIQUID GLASS ACTIVE" end
-    return "MATERIAL 3 ACTIVE"
+    if isGlass() then return "LIQUID GLASS" end
+    return "MATERIAL 3"
   end
 
   function styleNote(): string
@@ -237,16 +245,16 @@ script {
 
   function regionBadge(): string
     local r: string = regionName()
-    if r == "chinese" then return "新中式 ACTIVE" end
-    if r == "japanese" then return "和風 ACTIVE" end
-    if r == "british" then return "BRITISH ACTIVE" end
-    return "CLASSIC ACTIVE"
+    if r == "chinese" then return "新中式" end
+    if r == "japanese" then return "和風 · SAKURA" end
+    if r == "british" then return "BRITISH" end
+    return "CLASSIC"
   end
 
   function regionTitle(): string
     local r: string = regionName()
     if r == "chinese" then return "新中式 · 宣纸与朱砂" end
-    if r == "japanese" then return "和風 · 和紙と藍" end
+    if r == "japanese" then return "和風 · 淡粉桜" end
     if r == "british" then return "British · Racing Green & Parchment" end
     return "Classic · Sage & warm paper"
   end
@@ -254,31 +262,22 @@ script {
   function regionNote(): string
     local r: string = regionName()
     if r == "chinese" then
-      return "米色宣纸、朱砂印章、青瓷与鎏金；月洞窗、祥云与墨色远山在留白中若隐若现，衬线标题端正而温润。"
+      return "米色宣纸、朱砂印章、青瓷与鎏金；月洞窗、祥云与墨色远山在留白中若隐若现。"
     end
     if r == "japanese" then
-      return "和紙の生成り、藍染の紺、桜と霞。青海波と朝日の丸を静かに添え、余白と佇まいを大切にした佗寂の美。"
+      return "淡粉樱花、奶油色纸面与薰衣草霞光；五瓣樱花、青海波与柔和玫瑰墨色，轻盈的日式少女心配色。"
     end
     if r == "british" then
-      return "Racing green, parchment, brass and oxblood. A quiet tartan weave, double-rule frames, a crest and classical Liberation Serif for club-like composure."
+      return "Racing green, parchment, brass and oxblood — a quiet tartan weave, double rules and Liberation Serif."
     end
-    return "Aura's original sage-and-paper calm: warm ivory surfaces, organic gradients and editorial Instrument Serif headings."
-  end
-
-  function ambientOn(): boolean
-    local s: any = currentSettings()
-    return s.ambient == true
-  end
-
-  function weatherName(): string
-    local s: any = currentSettings()
-    return tostring(s.weather)
+    return "Aura's original sage-and-paper calm: warm ivory surfaces, organic gradients and Instrument Serif headings."
   end
 
   function ambientBadge(): string
     if ambientOn() then
-      if weatherName() == "auto" then return "AMBIENT · AUTO" end
-      return "AMBIENT · " .. string.upper(weatherName())
+      local w: string = weatherName()
+      if w == "auto" then return "AMBIENT · AUTO" end
+      return "AMBIENT · " .. string.upper(w)
     end
     return "AMBIENT OFF"
   end
@@ -292,21 +291,13 @@ script {
 
   function weatherNote(): string
     local w: string = weatherName()
-    if w == "rain" then return "Rain: fine streaks outside, and beads and slow rivulets sliding down glass." end
-    if w == "snow" then return "Snow: soft flakes drift and turn with a little wind; large flakes glow like bokeh in Liquid Glass." end
-    if w == "cloudy" then return "Cloudy: broad, slow clouds drift behind the panels under a muted, gentle sky." end
-    if w == "mist" then return "Mist: low fog banks breathe across the background while dew beads catch the light." end
+    if w == "rain" then return "Rain: fine streaks outside, beads and slow rivulets sliding down glass." end
+    if w == "snow" then return "Snow: soft flakes drift and turn with the wind; large flakes glow like bokeh in Liquid Glass." end
+    if w == "cloudy" then return "Cloudy: broad, slow clouds drift behind the panels under a muted sky." end
+    if w == "mist" then return "Mist: low fog banks breathe through the background while dew catches the light." end
     if w == "clear" then return "Clear: a sunlit arc by day, a moon and twinkling stars by night." end
-    return "Auto follows your local time: dawn glow, clear daylight, amber dusk, then a moonlit sky with stars."
+    return "Auto follows your local time: dawn light, clear day, amber dusk, then moon and stars."
   end
-
-  function setAmbient(v: boolean): void browser.internal.setAmbient(v) end
-  function setWeatherAuto(): void browser.internal.setWeather("auto") end
-  function setWeatherClear(): void browser.internal.setWeather("clear") end
-  function setWeatherRain(): void browser.internal.setWeather("rain") end
-  function setWeatherSnow(): void browser.internal.setWeather("snow") end
-  function setWeatherCloudy(): void browser.internal.setWeather("cloudy") end
-  function setWeatherMist(): void browser.internal.setWeather("mist") end
 
   function setLight(): void browser.internal.setTheme("light") end
   function setDark(): void browser.internal.setTheme("dark") end
@@ -316,6 +307,13 @@ script {
   function setChinese(): void browser.internal.setRegion("chinese") end
   function setJapanese(): void browser.internal.setRegion("japanese") end
   function setBritish(): void browser.internal.setRegion("british") end
+  function setAmbient(v: boolean): void browser.internal.setAmbient(v) end
+  function setWeatherAuto(): void browser.internal.setWeather("auto") end
+  function setWeatherClear(): void browser.internal.setWeather("clear") end
+  function setWeatherRain(): void browser.internal.setWeather("rain") end
+  function setWeatherSnow(): void browser.internal.setWeather("snow") end
+  function setWeatherCloudy(): void browser.internal.setWeather("cloudy") end
+  function setWeatherMist(): void browser.internal.setWeather("mist") end
   function clearCookies(): void browser.internal.clearCookies() end
   function clearStorage(): void browser.internal.clearStorage() end
   function clearHistory(): void browser.internal.clearHistory() end
