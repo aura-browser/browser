@@ -84,7 +84,7 @@ Page(title: "New Tab", padding: 42, gap: 20, maxWidth: 1020, scroll: false) {
 
   Row(width: fill, gap: 18, align: start) {
     Expanded(flex: 1.55) {
-      Card(width: fill, padding: 22, radius: 18, gap: 10, gradient: @({theme.accentSoft, theme.surface}), border: @(theme.border), shadow: "none") {
+      Card(width: fill, padding: 22, radius: 18, gap: 10, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         Row(gap: 12, align: center) {
           Icon(name: "leaf", size: 20, color: @(theme.accent))
           Text("A quieter web", family: serif, size: 23, weight: 600)
