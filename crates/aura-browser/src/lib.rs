@@ -542,6 +542,16 @@ impl Browser {
             region: aura_aui::theme::RegionStyle::parse(&st.settings.region)
                 .as_str()
                 .into(),
+            ambient: st.settings.ambient,
+            weather: match st.settings.weather.as_str() {
+                "clear" => "clear",
+                "rain" => "rain",
+                "snow" => "snow",
+                "cloudy" => "cloudy",
+                "mist" => "mist",
+                _ => "auto",
+            }
+            .into(),
         };
         self.next_id = next_id.max(1);
 
@@ -809,6 +819,8 @@ impl Browser {
             theme: self.settings.theme.clone(),
             ui_style: self.settings.ui_style.clone(),
             region: self.settings.region.clone(),
+            ambient: self.settings.ambient,
+            weather: self.settings.weather.clone(),
             history_count: self.history.len(),
             bookmark_count: self.bookmarks.len(),
             storage_bytes: self.storage_bytes(),
@@ -1763,6 +1775,37 @@ impl Browser {
         self.apply_theme_tokens();
     }
 
+    /// Toggle the ambient local-time / weather backdrop (on by default).
+    pub fn set_ambient(&mut self, enabled: bool) {
+        if self.settings.ambient == enabled {
+            return;
+        }
+        self.settings.ambient = enabled;
+        self.mark_dirty();
+        self.refresh_internal_pages();
+        self.settle();
+    }
+
+    /// Select the ambient weather mood. Unknown values are ignored.
+    pub fn set_weather(&mut self, weather: &str) {
+        let weather = match weather {
+            "auto" => "auto",
+            "clear" => "clear",
+            "rain" => "rain",
+            "snow" => "snow",
+            "cloudy" => "cloudy",
+            "mist" => "mist",
+            _ => return,
+        };
+        if self.settings.weather == weather {
+            return;
+        }
+        self.settings.weather = weather.to_string();
+        self.mark_dirty();
+        self.refresh_internal_pages();
+        self.settle();
+    }
+
     // -- storage actions ---------------------------------------------------
 
     fn storage_set(&mut self, origin: &str, key: String, value: String) -> bool {
@@ -2043,6 +2086,8 @@ impl Browser {
             InternalAction::SetTheme(theme) => self.set_theme(&theme),
             InternalAction::SetUiStyle(style) => self.set_ui_style(&style),
             InternalAction::SetRegion(region) => self.set_region(&region),
+            InternalAction::SetAmbient(enabled) => self.set_ambient(enabled),
+            InternalAction::SetWeather(weather) => self.set_weather(&weather),
         }
         let _ = source_tab;
     }
@@ -2992,6 +3037,8 @@ mod page_compile_tests {
                 theme: "light".into(),
                 ui_style: "material".into(),
                 region: "classic".into(),
+                ambient: true,
+                weather: "auto".into(),
                 history_count: 1,
                 bookmark_count: 1,
                 storage_bytes: 0,

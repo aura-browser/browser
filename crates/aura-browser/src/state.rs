@@ -32,6 +32,14 @@ fn default_region() -> String {
     RegionStyle::default().as_str().to_string()
 }
 
+fn default_ambient() -> bool {
+    true
+}
+
+fn default_weather() -> String {
+    "auto".to_string()
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Settings {
     pub theme: String,
@@ -45,6 +53,13 @@ pub struct Settings {
     /// `"british"`.
     #[serde(default = "default_region")]
     pub region: String,
+    /// Whether the ambient local-time / weather backdrop is enabled.
+    #[serde(default = "default_ambient")]
+    pub ambient: bool,
+    /// Weather mood: `"auto"`, `"clear"`, `"rain"`, `"snow"`, `"cloudy"` or
+    /// `"mist"`.
+    #[serde(default = "default_weather")]
+    pub weather: String,
 }
 
 impl Default for Settings {
@@ -54,6 +69,8 @@ impl Default for Settings {
             sidebar_collapsed: false,
             ui_style: default_ui_style(),
             region: default_region(),
+            ambient: default_ambient(),
+            weather: default_weather(),
         }
     }
 }

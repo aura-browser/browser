@@ -86,6 +86,42 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
 
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
+        Icon(name: "sparkles", size: 17, color: @(theme.accent))
+      }
+      Text("Ambient time & weather", size: 16, weight: 700)
+      Spacer()
+      Badge(text: @(ambientBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+    }
+    Text("A living backdrop follows your local clock — dawn light, drifting clouds, a moon and stars, or rain that beads and slides down the glass. Choose a weather mood for its own calm motion; turn it off for a still, silent surface.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Row(width: fill, gap: 14, align: center) {
+      Expanded {
+        Column(gap: 2) {
+          Text("Ambient atmosphere", size: 14, weight: 600)
+          Text("On by default · uses only your device clock; no network requests, no location access.", size: 12.5, color: @(theme.muted))
+        }
+      }
+      Switch(checked: @(ambientOn()), label: "", onChange: setAmbient)
+    }
+    Divider(color: @(theme.border))
+    Row(width: fill, gap: 10, align: center) {
+      Text("Weather mood", size: 13.5, weight: 600)
+      Spacer()
+      Badge(text: @(clockLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
+    }
+    Wrap(gap: 8, runGap: 8) {
+      Chip("Auto", icon: "sparkles", active: @(weatherName() == "auto"), onTap: setWeatherAuto)
+      Chip("Clear", icon: "sun", active: @(weatherName() == "clear"), onTap: setWeatherClear)
+      Chip("Rain", active: @(weatherName() == "rain"), onTap: setWeatherRain)
+      Chip("Snow", active: @(weatherName() == "snow"), onTap: setWeatherSnow)
+      Chip("Cloudy", active: @(weatherName() == "cloudy"), onTap: setWeatherCloudy)
+      Chip("Mist", active: @(weatherName() == "mist"), onTap: setWeatherMist)
+    }
+    Text(@(weatherNote()), size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+  }
+
+  Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
       Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) {
         Icon(name: "shield", size: 17, color: @(theme.accentInk))
       }
@@ -228,6 +264,49 @@ script {
     end
     return "Aura's original sage-and-paper calm: warm ivory surfaces, organic gradients and editorial Instrument Serif headings."
   end
+
+  function ambientOn(): boolean
+    local s: any = currentSettings()
+    return s.ambient == true
+  end
+
+  function weatherName(): string
+    local s: any = currentSettings()
+    return tostring(s.weather)
+  end
+
+  function ambientBadge(): string
+    if ambientOn() then
+      if weatherName() == "auto" then return "AMBIENT · AUTO" end
+      return "AMBIENT · " .. string.upper(weatherName())
+    end
+    return "AMBIENT OFF"
+  end
+
+  function clockLabel(): string
+    local n: any = browser.now()
+    local h: number = math.floor(n.hour)
+    local m: number = math.floor(n.minute)
+    return string.format("%02d:%02d LOCAL", h, m)
+  end
+
+  function weatherNote(): string
+    local w: string = weatherName()
+    if w == "rain" then return "Rain: fine streaks outside, and beads and slow rivulets sliding down glass." end
+    if w == "snow" then return "Snow: soft flakes drift and turn with a little wind; large flakes glow like bokeh in Liquid Glass." end
+    if w == "cloudy" then return "Cloudy: broad, slow clouds drift behind the panels under a muted, gentle sky." end
+    if w == "mist" then return "Mist: low fog banks breathe across the background while dew beads catch the light." end
+    if w == "clear" then return "Clear: a sunlit arc by day, a moon and twinkling stars by night." end
+    return "Auto follows your local time: dawn glow, clear daylight, amber dusk, then a moonlit sky with stars."
+  end
+
+  function setAmbient(v: boolean): void browser.internal.setAmbient(v) end
+  function setWeatherAuto(): void browser.internal.setWeather("auto") end
+  function setWeatherClear(): void browser.internal.setWeather("clear") end
+  function setWeatherRain(): void browser.internal.setWeather("rain") end
+  function setWeatherSnow(): void browser.internal.setWeather("snow") end
+  function setWeatherCloudy(): void browser.internal.setWeather("cloudy") end
+  function setWeatherMist(): void browser.internal.setWeather("mist") end
 
   function setLight(): void browser.internal.setTheme("light") end
   function setDark(): void browser.internal.setTheme("dark") end

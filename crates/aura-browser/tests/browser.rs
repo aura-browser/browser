@@ -757,6 +757,47 @@ fn design_style_and_region_persist_and_rerender_internal_pages() {
 }
 
 #[test]
+fn ambient_weather_settings_default_on_and_persist() {
+    let dir = temp_dir("ambient");
+    {
+        let mut b = Browser::new(Some(dir.clone()));
+        assert!(b.settings.ambient);
+        assert_eq!(b.settings.weather, "auto");
+        b.set_weather("rain");
+        b.set_weather("lava");
+        assert_eq!(b.settings.weather, "rain");
+        assert!(b.settings.ambient);
+        b.set_ambient(false);
+        assert!(!b.settings.ambient);
+        let data = b.internal_data_now();
+        assert!(!data.ambient);
+        assert_eq!(data.weather, "rain");
+        let tab = b.new_tab().unwrap();
+        b.navigate_input(tab, "aura://settings");
+        assert!(wait_until(&mut b, 3.0, |b| {
+            b.tab(tab)
+                .map(|t| t.status == TabStatus::Ready)
+                .unwrap_or(false)
+        }));
+        let rendered = texts(&b, tab);
+        assert!(
+            rendered
+                .iter()
+                .any(|t| t.contains("Ambient time & weather")),
+            "settings page should expose ambient controls: {rendered:?}"
+        );
+        b.save_now();
+    }
+    {
+        let mut b = Browser::new(Some(dir.clone()));
+        b.poll();
+        assert!(!b.settings.ambient);
+        assert_eq!(b.settings.weather, "rain");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn corrupt_state_file_is_ignored_safely() {
     let dir = temp_dir("corrupt");
     std::fs::create_dir_all(&dir).unwrap();
@@ -781,7 +822,7 @@ fn malicious_state_file_is_sanitized() {
         "history": [{"title": "evil", "url": "javascript:alert(1)", "visited_at": 1}],
         "bookmarks": [{"id": 4, "title": "evil", "url": "file:///etc/shadow", "created_at": 1}],
         "storage": {"file:///origin": {"k": "v"}},
-        "settings": {"theme": "neon", "sidebar_collapsed": true, "ui_style": "neon", "region": "mars"}
+        "settings": {"theme": "neon", "sidebar_collapsed": true, "ui_style": "neon", "region": "mars", "ambient": true, "weather": "lava"}
     }"#;
     std::fs::write(dir.join("state.json"), evil).unwrap();
     let mut b = Browser::new(Some(dir.clone()));
@@ -794,6 +835,8 @@ fn malicious_state_file_is_sanitized() {
     assert_eq!(b.settings.theme, "light");
     assert_eq!(b.settings.ui_style, "material");
     assert_eq!(b.settings.region, "classic");
+    assert!(b.settings.ambient);
+    assert_eq!(b.settings.weather, "auto");
     assert_eq!(b.spaces[0].name, "badname");
     assert_eq!(b.active_tab, b.tabs[0].id);
     assert_eq!(b.active_space, b.tabs[0].space_id);
