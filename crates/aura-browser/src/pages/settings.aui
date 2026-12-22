@@ -9,7 +9,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Icon(name: "sun", size: 17, color: @(theme.accent))
       Text("Light & dark", size: 15.5, weight: 700)
       Spacer()
-      Badge(text: @(isDark() and "DARK" or "LIGHT"), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Text(@(isDark() and "Dark" or "Light"), size: 11.5, weight: 600, color: @(theme.muted))
     }
     Text("Aura's chrome and every AuraUI page share one palette, in light or dark.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(gap: 10, align: center) {
@@ -23,7 +23,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Icon(name: "layers", size: 17, color: @(theme.accent))
       Text("Design language", size: 15.5, weight: 700)
       Spacer()
-      Badge(text: @(styleBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Text(@(styleBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
     Text("Material 3 is quiet and structured; Liquid Glass adds translucent layers and soft light. Both pair with every palette and with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
@@ -71,7 +71,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Icon(name: "compass", size: 17, color: @(theme.accent))
       Text("Regional palette", size: 15.5, weight: 700)
       Spacer()
-      Badge(text: @(regionBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Text(@(regionBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
     Text("A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
@@ -93,7 +93,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Icon(name: "sparkles", size: 17, color: @(theme.accent))
       Text("Time & weather", size: 15.5, weight: 700)
       Spacer()
-      Badge(text: @(ambientBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Text(@(ambientBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
     Text("Let the background follow your local time and weather — dawn light, stars, drifting clouds, snow or rain running down glass. Everything is drawn on this device; nothing is sent anywhere.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(width: fill, gap: 14, align: center) {
@@ -109,7 +109,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     Row(width: fill, gap: 10, align: center) {
       Text("Weather", size: 13.5, weight: 600)
       Spacer()
-      Badge(text: @(clockLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
+      Text(@(clockLabel()), size: 11, weight: 600, color: @(theme.muted))
     }
     Wrap(gap: 8, runGap: 8) {
       Chip("Auto", icon: "sparkles", active: @(weatherName() == "auto"), onTap: setWeatherAuto)
@@ -134,7 +134,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
           Text("Kept in memory for this session only — never written to disk.", size: 12.5, color: @(theme.muted))
         }
       }
-      Badge(text: @(cookieLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
+      Text(@(cookieLabel()), size: 11, weight: 600, color: @(theme.muted))
       Button("Clear cookies", icon: "trash", variant: "outline", size: "sm", onTap: clearCookies)
     }
     Divider(color: @(theme.border))
@@ -145,7 +145,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
           Text("Preferences pages keep locally, grouped by origin on this device.", size: 12.5, color: @(theme.muted))
         }
       }
-      Badge(text: @(storageLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
+      Text(@(storageLabel()), size: 11, weight: 600, color: @(theme.muted))
       Button("Clear site data", icon: "trash", variant: "outline", size: "sm", onTap: clearStorage)
     }
     Divider(color: @(theme.border))
@@ -156,7 +156,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
           Text("Pages you've visited, stored locally so you can find your way back.", size: 12.5, color: @(theme.muted))
         }
       }
-      Badge(text: @(historyLabel()), background: @(theme.surface2), color: @(theme.muted), size: 10)
+      Text(@(historyLabel()), size: 11, weight: 600, color: @(theme.muted))
       Button("Clear history", icon: "trash", variant: "outline", size: "sm", onTap: clearHistory)
     }
   }
@@ -168,13 +168,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     }
     Text("Aura 0.1.0 · a calm browser for the typed web.", size: 14, weight: 600)
     Text("Built from scratch in Rust. Pages are AuraUI documents — a Flutter-style widget language with no HTML or CSS — and their logic is TypeLua, a typed superset of Lua that Aura compiles with the real TypeLua compiler and runs inside a sandboxed Lua 5.4 VM. No JavaScript engine is involved.", size: 13.5, color: @(theme.muted), lineHeight: 1.55)
-    Wrap(gap: 8, runGap: 8) {
-      Chip("Rust", icon: "code")
-      Chip("AuraUI", icon: "layers")
-      Chip("TypeLua", icon: "terminal")
-      Chip("Lua 5.4 sandbox", icon: "shield")
-      Chip("No JavaScript", icon: "leaf")
-    }
+    Text("Rust · AuraUI · TypeLua · Lua 5.4 sandbox · No JavaScript", size: 12.5, color: @(theme.muted))
     Row(width: fill, gap: 10, align: center) {
       Text(@(summaryLine()), size: 12.5, color: @(theme.muted))
       Spacer()
@@ -234,8 +228,8 @@ script {
   end
 
   function styleBadge(): string
-    if isGlass() then return "LIQUID GLASS" end
-    return "MATERIAL 3"
+    if isGlass() then return "Liquid Glass" end
+    return "Material 3"
   end
 
   function styleNote(): string
@@ -246,9 +240,9 @@ script {
   function regionBadge(): string
     local r: string = regionName()
     if r == "chinese" then return "新中式" end
-    if r == "japanese" then return "和風 · SAKURA" end
-    if r == "british" then return "BRITISH" end
-    return "CLASSIC"
+    if r == "japanese" then return "和風 · Sakura" end
+    if r == "british" then return "British" end
+    return "Classic"
   end
 
   function regionTitle(): string
@@ -276,10 +270,10 @@ script {
   function ambientBadge(): string
     if ambientOn() then
       local w: string = weatherName()
-      if w == "auto" then return "AMBIENT · AUTO" end
-      return "AMBIENT · " .. string.upper(w)
+      if w == "auto" then return "Ambient · Auto" end
+      return "Ambient · " .. string.upper(w)
     end
-    return "AMBIENT OFF"
+    return "Ambient off"
   end
 
   function clockLabel(): string
@@ -320,11 +314,11 @@ script {
   function openGuide(): void browser.internal.open("aura://guide", false) end
 
   function cookieLabel(): string
-    return tostring(stats().cookieCount) .. " IN MEMORY"
+    return tostring(stats().cookieCount) .. " in memory"
   end
 
   function historyLabel(): string
-    return tostring(stats().historyCount) .. " PAGES"
+    return tostring(stats().historyCount) .. " pages"
   end
 
   function storageLabel(): string
