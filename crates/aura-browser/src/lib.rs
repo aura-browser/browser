@@ -650,6 +650,20 @@ impl Browser {
         }
     }
 
+    /// Time until the debounced save should run, if there are unsaved
+    /// changes. Hosts use this to schedule a repaint so state is persisted
+    /// even when the UI is otherwise idle.
+    pub fn save_due_in(&self) -> Option<Duration> {
+        if !self.dirty || self.data_dir.is_none() {
+            return None;
+        }
+        let elapsed = self
+            .last_dirty
+            .map(|t| t.elapsed())
+            .unwrap_or(SAVE_DEBOUNCE);
+        Some(SAVE_DEBOUNCE.saturating_sub(elapsed))
+    }
+
     /// Called on shutdown.
     pub fn flush(&mut self) {
         if self.data_dir.is_none() {

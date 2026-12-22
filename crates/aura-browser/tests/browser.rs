@@ -786,7 +786,9 @@ fn ambient_weather_settings_default_on_and_persist() {
                 .any(|t| t.contains("Ambient time & weather")),
             "settings page should expose ambient controls: {rendered:?}"
         );
+        assert!(b.save_due_in().is_some());
         b.save_now();
+        assert!(b.save_due_in().is_none());
     }
     {
         let mut b = Browser::new(Some(dir.clone()));
