@@ -39,7 +39,7 @@ widget contracts come from the sibling `logic` / `aui` repositories.
 - **Deadlines everywhere**: network requests have connect/overall timeouts and
   body caps; pages are loaded by workers and results are matched to the tab's
   generation before use.
-- **Design & ambient settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`material`/`glass`), `region` (`classic`/`chinese`/`japanese`/`british`), `ambient` (default `true`) and `weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`, default `auto`) with backward-compatible serde defaults and whitelist sanitization; changing style or region updates every live page's palette and re-renders built-in pages.
+- **Design & ambient settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`material`/`glass`), `region` (`japanese` default, `classic`/`chinese`/`british`), `ambient` (default `true`) and `weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`, default `auto`) with backward-compatible serde defaults and whitelist sanitization; changing style or region updates every live page's palette and re-renders built-in pages.
 - **Persistence**: `state.json` is read through a strict whitelist sanitizer
   (only `http/https` and known `aura://` URLs, bounded counts/sizes, IDs
   repaired) and written atomically (temp file + `sync_all` + `rename`,
