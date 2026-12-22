@@ -39,7 +39,7 @@ widget contracts come from the sibling `logic` / `aui` repositories.
 - **Deadlines everywhere**: network requests have connect/overall timeouts and
   body caps; pages are loaded by workers and results are matched to the tab's
   generation before use.
-- **Design settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`material`/`glass`) and `region` (`classic`/`chinese`/`japanese`/`british`) with backward-compatible serde defaults and whitelist sanitization; changing style or region updates every live page's palette and re-renders built-in pages.
+- **Design & ambient settings**: `Settings` persists `theme`, `sidebar_collapsed`, `ui_style` (`material`/`glass`), `region` (`classic`/`chinese`/`japanese`/`british`), `ambient` (default `true`) and `weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`, default `auto`) with backward-compatible serde defaults and whitelist sanitization; changing style or region updates every live page's palette and re-renders built-in pages.
 - **Persistence**: `state.json` is read through a strict whitelist sanitizer
   (only `http/https` and known `aura://` URLs, bounded counts/sizes, IDs
   repaired) and written atomically (temp file + `sync_all` + `rename`,
@@ -66,13 +66,13 @@ More detail: [`docs/architecture.md`](docs/architecture.md).
 ## Building and testing
 
 ```bash
-cargo test      # 46 tests
+cargo test      # 47 tests
 ```
 
 - `aura-net`: 12 unit tests (URL/header/CORS rules, private-IP classification,
   cookie jar) + 9 local-HTTP integration tests.
 - `aura-browser`: 6 unit tests (built-in pages compile/render, address-bar
-  parsing, URL/session helpers) + 19 integration tests using a local test
+  parsing, URL/session helpers) + 20 integration tests using a local test
   AuraUI server.
 
 The tests spin up real `TcpListener` servers (no external network needed).
