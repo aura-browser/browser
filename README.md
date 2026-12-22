@@ -46,6 +46,40 @@ widget contracts come from the sibling `logic` / `aui` repositories.
   directory 0700 / file 0600 on Unix). `--private` corresponds to
   `Browser::new(None, ...)`: no disk access at all.
 
+## Enterprise policy (`crates/aura-browser/src/policy.rs`)
+
+A strict versioned JSON policy can be loaded from (in precedence order):
+`AURA_POLICY_FILE`, `<profile>/policy.json`, or `/etc/aura/policy.json`.
+Policies are parsed with `deny_unknown_fields`, bounded at 128 KiB, reject
+symlinks/non-regular files, and validate every host pattern and enum value.
+Malformed policies cause the desktop shell to refuse to start.
+
+Supported controls:
+
+- `blocked_hosts` / `allowed_hosts`: exact hosts (`example.com`) or wildcard
+  subdomains (`*.example.com`, matching apex and subdomains). Enforced on
+  navigation, script fetches, images and **every redirect hop** via guarded
+  network methods (`fetch_*_guarded`), so a redirect cannot bypass the policy.
+- `https_only`: reject non-local `http://` destinations (`localhost`,
+  `*.localhost`, `*.local` and private IP literals remain usable for local
+  development).
+- `force_theme` (`light`/`dark`), `force_ui_style` (`material`/`glass`),
+  `force_region` (`japanese`/`classic`/`chinese`/`british`), `force_ambient`
+  (bool), `force_weather` (`auto`/`clear`/`rain`/`snow`/`cloudy`/`mist`).
+  Forced values override restored settings and lock the corresponding runtime
+  setters; built-in Settings pages show a managed banner and disable controls.
+- `disable_private_mode`: the desktop shell refuses `--private`.
+- `homepage`: a known `aura://` page or validated `http(s)` URL used as the
+  fresh-tab/new-tab target; validated against the same policy rules.
+
+## Mixed content & URL guards
+
+- HTTPS pages may never fetch HTTP APIs or load HTTP images; the network layer
+  rejects mixed content before any connection is attempted (including on
+  redirects).
+- All worker requests carry the browser policy as a `UrlGuard` closure checked
+  before every initial request and redirect hop.
+
 ## Networking guarantees (summary)
 
 - Only `http` and `https` URLs; embedded credentials (`user:pass@`) rejected.
@@ -66,14 +100,16 @@ More detail: [`docs/architecture.md`](docs/architecture.md).
 ## Building and testing
 
 ```bash
-cargo test      # 47 tests
+cargo test      # 59 tests
 ```
 
 - `aura-net`: 12 unit tests (URL/header/CORS rules, private-IP classification,
-  cookie jar) + 9 local-HTTP integration tests.
-- `aura-browser`: 6 unit tests (built-in pages compile/render, address-bar
-  parsing, URL/session helpers) + 20 integration tests using a local test
-  AuraUI server.
+  cookie jar) + 11 local-HTTP integration tests (including mixed content and
+  URL-guard redirect checks).
+- `aura-browser`: 12 unit tests (built-in pages compile/render, address-bar
+  parsing, URL/session helpers, strict policy validation) + 24 integration
+  tests using a local test AuraUI server (policy enforcement, managed Settings,
+  reopen closed tabs, per-entry history removal, etc.).
 
 The tests spin up real `TcpListener` servers (no external network needed).
 
