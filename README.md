@@ -2,14 +2,16 @@
 
 **Aura Browser** is the browser engine and network policy layer of the Aura
 browser: Spaces, tabs, per-tab navigation history, bookmarks, site storage,
-session persistence, the build-in `aura://` pages, the worker pool and a
+session persistence, the built-in `aura://` pages, the worker pool and a
 defensive HTTP(S)/CORS/SSRF-aware network client.
 
 It is one of three component repositories composed by the umbrella project
-[`aura`](https://example.invalid/aura): `aui` (AUI rendering engine),
-`aura-logic` (TypeLua logic engine) and `aura-browser` (this repo). It has no
-dependency on the UI shell or on egui; the scripting and widget contracts come
-from the sibling `aura-logic` / `aui` repositories.
+[`aura`](https://github.com/aura-browser/aura):
+[`aui`](https://github.com/aura-browser/aui) (AUI rendering engine),
+[`logic`](https://github.com/aura-browser/logic) (TypeLua logic engine) and
+[`browser`](https://github.com/aura-browser/browser) (this repo, browser
+engine). It has no dependency on the UI shell or on egui; the scripting and
+widget contracts come from the sibling `logic` / `aui` repositories.
 
 ## Crates
 
