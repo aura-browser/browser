@@ -1,0 +1,312 @@
+Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
+  Row(width: fill, align: end, justify: spaceBetween) {
+    Column(gap: 4) {
+      Badge(text: "AURA FOCUS", background: @(theme.accentSoft), color: @(theme.accentInk), size: 10.5)
+      Text("One thing at a time.", family: serif, size: 48, color: @(theme.text))
+      Text("A gentle Pomodoro timer for deep work and real breaks — entirely local, no account, no noise.", size: 14.5, color: @(theme.muted))
+    }
+    Button("Start page", icon: "home", variant: "secondary", onTap: goHome)
+  }
+
+  Card(width: fill, padding: 26, radius: 24, gap: 18, gradient: @({theme.accentSoft, theme.surface}), border: @(theme.border), shadow: "soft") {
+    Row(width: fill, align: center, justify: spaceBetween) {
+      Wrap(gap: 8, runGap: 8) {
+        Chip("Focus · 25", icon: "leaf", active: @(mode == "focus"), disabled: @(running), onTap: setFocus)
+        Chip("Short break · 5", icon: "sun", active: @(mode == "short"), disabled: @(running), onTap: setShort)
+        Chip("Long break · 15", icon: "moon", active: @(mode == "long"), disabled: @(running), onTap: setLong)
+      }
+      Badge(text: @(modeBadge()), background: @(theme.surface), color: @(theme.accentInk), size: 10)
+    }
+
+    Column(align: center, gap: 10, width: fill) {
+      Text(@(modeTitle()), size: 13.5, weight: 600, color: @(theme.muted))
+      Text(@(timeText()), family: serif, size: 86, color: @(theme.text))
+      ProgressBar(value: @(progress()), color: @(theme.accent), height: 10, width: 420)
+      Text(@(statusLine()), size: 13.5, color: @(theme.muted), align: center)
+      Row(gap: 10, align: center) {
+        Button(@(buttonLabel()), icon: @(running and "pause" or "play"), variant: "primary", size: "lg", onTap: toggleTimer)
+        Button("Reset", icon: "rotate", variant: "secondary", onTap: resetTimer)
+      }
+    }
+  }
+
+  Row(width: fill, gap: 14, align: stretch) {
+    Expanded {
+      Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
+        Row(gap: 8, align: center) {
+          Icon(name: "sparkles", size: 15, color: @(theme.accent))
+          Text("Today", size: 12, weight: 700, color: @(theme.muted))
+        }
+        Text(@(todayLine()), size: 20, weight: 700, color: @(theme.text))
+      }
+    }
+    Expanded {
+      Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
+        Row(gap: 8, align: center) {
+          Icon(name: "clock", size: 15, color: @(theme.accent))
+          Text("Focused time", size: 12, weight: 700, color: @(theme.muted))
+        }
+        Text(@(minutesLine()), size: 20, weight: 700, color: @(theme.text))
+      }
+    }
+    Expanded {
+      Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
+        Row(gap: 8, align: center) {
+          Icon(name: "layers", size: 15, color: @(theme.accent))
+          Text("All-time", size: 12, weight: 700, color: @(theme.muted))
+        }
+        Text(@(totalLine()), size: 20, weight: 700, color: @(theme.text))
+      }
+    }
+  }
+
+  Row(width: fill, gap: 18, align: start) {
+    Expanded {
+      Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(gap: 9, align: center) {
+          Icon(name: "leaf", size: 17, color: @(theme.accent))
+          Text("A small ritual", size: 16, weight: 700)
+        }
+        Row(gap: 12, align: start, width: fill) {
+          Expanded {
+            Column(gap: 3) {
+              Text("01 · Pick a block", size: 13, weight: 700)
+              Text("Choose a 25-minute focus block, or a short or long break.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+            }
+          }
+          Expanded {
+            Column(gap: 3) {
+              Text("02 · Let the timer run", size: 13, weight: 700)
+              Text("The progress line fills quietly. Pause any time to step away.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+            }
+          }
+          Expanded {
+            Column(gap: 3) {
+              Text("03 · Take the break", size: 13, weight: 700)
+              Text("A finished focus block lines up a short break. Stand up and breathe.", size: 12.5, color: @(theme.muted), lineHeight: 1.45)
+            }
+          }
+        }
+      }
+    }
+    Expanded {
+      Card(width: fill, padding: 22, radius: 20, gap: 10, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+        Row(gap: 9, align: center) {
+          Icon(name: "shield", size: 17, color: @(theme.accent))
+          Text("Quiet by design", size: 16, weight: 700)
+        }
+        Text("Your focus stats live in this browser's local storage for the Aura built-in origin. Nothing is sent over the network, and in a private session nothing is written to disk.", size: 13, color: @(theme.muted), lineHeight: 1.5)
+        Row(gap: 10) {
+          Button("Open Guide", icon: "book", variant: "soft", size: "sm", onTap: goGuide)
+          Button("New Tab", icon: "plus", variant: "secondary", size: "sm", onTap: goHome)
+        }
+      }
+    }
+  }
+}
+
+script {
+  local mode: string = "focus"
+  local duration: number = 1500
+  local remaining: number = 1500
+  local running: boolean = false
+  local endAt: number = 0
+  local tickToken: number = 0
+  local note: string = ""
+  local statsDay: string = ""
+  local statsToday: number = 0
+  local statsTotal: number = 0
+  local statsMinutes: number = 0
+
+  function todayKey(): string
+    local n: any = browser.now()
+    return tostring(n.date)
+  end
+
+  function loadStats(): void
+    statsDay = todayKey()
+    local raw: any = browser.storage.get("focus.stats")
+    if raw == nil then return end
+    local ok, data: any = pcall(json.decode, tostring(raw))
+    if not ok or data == nil then return end
+    statsTotal = math.max(0, tonumber(data.total) or 0)
+    statsMinutes = math.max(0, tonumber(data.minutes) or 0)
+    if tostring(data.day or "") == statsDay then
+      statsToday = math.max(0, tonumber(data.today) or 0)
+    else
+      statsToday = 0
+    end
+  end
+
+  function saveStats(): void
+    local payload: any = {
+      day = statsDay,
+      today = statsToday,
+      total = statsTotal,
+      minutes = statsMinutes
+    }
+    browser.storage.set("focus.stats", json.encode(payload))
+  end
+
+  function goHome(): void browser.internal.open("aura://newtab", false) end
+  function goGuide(): void browser.internal.open("aura://guide", false) end
+
+  function modeTitle(): string
+    if mode == "short" then return "Short break · 5 minutes" end
+    if mode == "long" then return "Long break · 15 minutes" end
+    return "Focus block · 25 minutes"
+  end
+
+  function modeBadge(): string
+    if running then return "RUNNING" end
+    if mode == "focus" then return "DEEP WORK" end
+    if mode == "short" then return "BREATHE" end
+    return "RESET"
+  end
+
+  function timeText(): string
+    local total: number = math.max(0, math.ceil(remaining))
+    local mins: number = math.floor(total / 60)
+    local secs: number = total - mins * 60
+    return string.format("%02d:%02d", mins, secs)
+  end
+
+  function progress(): number
+    if duration <= 0 then return 0 end
+    local p: number = 1 - (remaining / duration)
+    if p < 0 then return 0 end
+    if p > 1 then return 1 end
+    return p
+  end
+
+  function statusLine(): string
+    if note ~= "" then return note end
+    if running then
+      if mode == "focus" then return "Deep work in progress. The rest of the web can wait." end
+      return "Step away from the screen for a moment."
+    end
+    if remaining > 0 and remaining < duration then
+      return "Paused — pick up where you left off."
+    end
+    if mode == "short" then return "A five-minute breather, whenever you are ready." end
+    if mode == "long" then return "A longer reset for a full cycle." end
+    return "Ready for a 25-minute focus block."
+  end
+
+  function buttonLabel(): string
+    if running then return "Pause" end
+    if remaining > 0 and remaining < duration then return "Resume" end
+    return "Start"
+  end
+
+  function applyMode(next: string): void
+    local m: string = "focus"
+    if next == "short" then m = "short" end
+    if next == "long" then m = "long" end
+    mode = m
+    if m == "short" then
+      duration = 300
+    elseif m == "long" then
+      duration = 900
+    else
+      duration = 1500
+    end
+    remaining = duration
+  end
+
+  function selectMode(next: string, announce: boolean): void
+    if running then return end
+    note = ""
+    tickToken = tickToken + 1
+    applyMode(next)
+    if announce then
+      browser.toast("Switched to " .. modeTitle() .. ".")
+    end
+  end
+
+  function setFocus(): void selectMode("focus", true) end
+  function setShort(): void selectMode("short", true) end
+  function setLong(): void selectMode("long", true) end
+
+  function finishSession(): void
+    running = false
+    tickToken = tickToken + 1
+    if mode == "focus" then
+      statsDay = todayKey()
+      statsToday = statsToday + 1
+      statsTotal = statsTotal + 1
+      statsMinutes = statsMinutes + 25
+      saveStats()
+      applyMode("short")
+      note = "Focus block complete — a five-minute break is ready."
+      browser.toast("Focus session complete. A short break is ready.")
+    elseif mode == "short" then
+      applyMode("focus")
+      note = "Break complete — ready for another focus block?"
+      browser.toast("Break complete. Ready when you are.")
+    else
+      applyMode("focus")
+      note = "Long break complete — welcome back."
+      browser.toast("Long break complete. Welcome back.")
+    end
+  end
+
+  function scheduleTick(token: number): void
+    browser.after(250, function()
+      if not running or token ~= tickToken then return end
+      local left: number = endAt - browser.time()
+      if left <= 0.05 then
+        remaining = 0
+        finishSession()
+      else
+        remaining = math.ceil(left)
+        scheduleTick(token)
+      end
+    end)
+  end
+
+  function toggleTimer(): void
+    if running then
+      running = false
+      tickToken = tickToken + 1
+      local left: number = math.ceil(endAt - browser.time())
+      if left < 0 then left = 0 end
+      remaining = left
+      if remaining <= 0 then
+        finishSession()
+      end
+      return
+    end
+    if remaining <= 0 then remaining = duration end
+    note = ""
+    running = true
+    endAt = browser.time() + remaining
+    tickToken = tickToken + 1
+    scheduleTick(tickToken)
+  end
+
+  function resetTimer(): void
+    running = false
+    tickToken = tickToken + 1
+    note = ""
+    remaining = duration
+  end
+
+  function todayLine(): string
+    if statsToday == 1 then return "1 session" end
+    return string.format("%d sessions", math.floor(statsToday))
+  end
+
+  function minutesLine(): string
+    local mins: number = math.floor(statsMinutes)
+    if mins == 1 then return "1 minute" end
+    return string.format("%d minutes", mins)
+  end
+
+  function totalLine(): string
+    if statsTotal == 1 then return "1 session" end
+    return string.format("%d sessions", math.floor(statsTotal))
+  end
+
+  loadStats()
+}

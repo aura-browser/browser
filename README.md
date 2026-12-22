@@ -18,7 +18,7 @@ widget contracts come from the sibling `logic` / `aui` repositories.
 | Crate | Role |
 | --- | --- |
 | `crates/aura-net` (`aura-net`) | Defensive HTTP(S) client: redirects re-validated hop by hop, DNS resolution vetted then pinned (`resolve_to_addrs`), system proxies disabled, public-origin SSRF/private-network blocking, full CORS enforcement for `browser.fetch`, session-only in-memory cookie jar, bounded reads (documents 2 MiB, APIs 2 MiB, images 12 MiB), and bounded PNG/JPEG/WebP/GIF decoding. |
-| `crates/aura-browser` (`aura-browser`) | The browser state machine: `Browser` (Spaces/tabs/history/bookmarks/storage/settings), navigation pipeline, built-in AuraUI pages (`aura://newtab`, `history`, `bookmarks`, `settings`, `guide`, `search`), action queue + settlement loop, worker pool (documents, fetches, images), callback dispatch, image cache and atomic, sanitized `state.json` persistence. |
+| `crates/aura-browser` (`aura-browser`) | The browser state machine: `Browser` (Spaces/tabs/history/bookmarks/storage/settings), navigation pipeline, built-in AuraUI pages (`aura://newtab`, `focus`, `history`, `bookmarks`, `settings`, `guide`, `search`), action queue + settlement loop, worker pool (documents, fetches, images), callback dispatch, image cache and atomic, sanitized `state.json` persistence. |
 
 ## Engine outline
 
@@ -45,6 +45,17 @@ widget contracts come from the sibling `logic` / `aui` repositories.
   repaired) and written atomically (temp file + `sync_all` + `rename`,
   directory 0700 / file 0600 on Unix). `--private` corresponds to
   `Browser::new(None, ...)`: no disk access at all.
+
+## Built-in Focus timer (`aura://focus`)
+
+A complete Pomodoro page written in AuraUI + TypeLua and running in the same
+sandbox as any other page. It offers 25-minute focus blocks, 5-minute short
+breaks and 15-minute long breaks, a live countdown driven by `browser.after`
+timers, pause/reset, completion toasts, and local-only daily/all-time stats
+persisted with `browser.storage` under the built-in origin. It is linked from
+the New Tab chips, Settings, AuraUI Guide, the shell quick switcher and can be
+used as an enterprise `homepage`. The page is covered by a headless integration
+test that starts, pauses and resets the countdown.
 
 ## Enterprise policy (`crates/aura-browser/src/policy.rs`)
 
@@ -100,16 +111,16 @@ More detail: [`docs/architecture.md`](docs/architecture.md).
 ## Building and testing
 
 ```bash
-cargo test      # 59 tests
+cargo test      # 60 tests
 ```
 
 - `aura-net`: 12 unit tests (URL/header/CORS rules, private-IP classification,
   cookie jar) + 11 local-HTTP integration tests (including mixed content and
   URL-guard redirect checks).
 - `aura-browser`: 12 unit tests (built-in pages compile/render, address-bar
-  parsing, URL/session helpers, strict policy validation) + 24 integration
+  parsing, URL/session helpers, strict policy validation) + 25 integration
   tests using a local test AuraUI server (policy enforcement, managed Settings,
-  reopen closed tabs, per-entry history removal, etc.).
+  reopen closed tabs, per-entry history removal, Focus timer countdown, etc.).
 
 The tests spin up real `TcpListener` servers (no external network needed).
 

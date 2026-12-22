@@ -187,6 +187,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
     Row(width: fill, gap: 10, align: center) {
       Text(@(summaryLine()), size: 12.5, color: @(theme.muted))
       Spacer()
+      Button("Focus timer", icon: "sparkles", variant: "soft", size: "sm", onTap: openFocus)
       Button("Open the AuraUI Guide", icon: "book", variant: "soft", size: "sm", onTap: openGuide)
     }
   }
@@ -344,6 +345,7 @@ script {
   function clearStorage(): void browser.internal.clearStorage() end
   function clearHistory(): void browser.internal.clearHistory() end
   function openGuide(): void browser.internal.open("aura://guide", false) end
+  function openFocus(): void browser.internal.open("aura://focus", false) end
 
   function cookieLabel(): string
     return tostring(stats().cookieCount) .. " in memory"

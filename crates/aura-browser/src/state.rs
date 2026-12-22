@@ -341,6 +341,7 @@ pub fn fallback_title(url: &Url, internal: bool) -> String {
             "settings" => "Settings".into(),
             "guide" => "AuraUI Guide".into(),
             "search" => "Search".into(),
+            "focus" => "Focus".into(),
             other => format!("Aura · {other}"),
         }
     } else {
@@ -361,7 +362,14 @@ pub fn is_valid_tab_url(s: &str) -> bool {
             matches!(
                 url.host_str(),
                 Some(
-                    "newtab" | "start" | "history" | "bookmarks" | "settings" | "guide" | "search"
+                    "newtab"
+                        | "start"
+                        | "history"
+                        | "bookmarks"
+                        | "settings"
+                        | "guide"
+                        | "search"
+                        | "focus"
                 )
             ) && s.len() <= 8192
         }
@@ -554,7 +562,7 @@ pub fn origin_of(url: &Url) -> String {
 pub fn is_internal_host(host: &str) -> bool {
     matches!(
         host,
-        "newtab" | "start" | "history" | "bookmarks" | "settings" | "guide" | "search"
+        "newtab" | "start" | "history" | "bookmarks" | "settings" | "guide" | "search" | "focus"
     )
 }
 

@@ -118,6 +118,7 @@ script {
     Text("You are reading a live AuraUI document, rendered by the same layout engine and running in the same sandbox as every other page. Explore Aura Search to see async fetch, or run the local Garden demo for a fuller site.", size: 14, color: @(theme.muted), lineHeight: 1.55)
     Row(gap: 10) {
       Button("Open Aura Start", icon: "home", variant: "primary", onTap: goHome)
+      Button("Open Aura Focus", icon: "sparkles", variant: "soft", onTap: goFocus)
       Button("Open Aura Search", icon: "search", variant: "soft", onTap: goSearch)
     }
   }
@@ -126,4 +127,5 @@ script {
 script {
   function goHome(): void browser.internal.open("aura://newtab", false) end
   function goSearch(): void browser.internal.open("aura://search", false) end
+  function goFocus(): void browser.internal.open("aura://focus", false) end
 }

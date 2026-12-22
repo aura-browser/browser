@@ -1109,7 +1109,7 @@ impl Browser {
                         PageError::new(
                             PageErrorKind::MissingPage,
                             "This Aura page doesn't exist",
-                            "Check the address for typos — try aura://newtab, aura://history, aura://bookmarks, aura://settings, aura://guide or aura://search.",
+                            "Check the address for typos — try aura://newtab, aura://focus, aura://history, aura://bookmarks, aura://settings, aura://guide or aura://search.",
                             target,
                             false,
                         ),
@@ -3000,6 +3000,7 @@ fn internal_source(host: &str) -> Option<&'static str> {
         "settings" => include_str!("pages/settings.aui"),
         "guide" => include_str!("pages/guide.aui"),
         "search" => include_str!("pages/search.aui"),
+        "focus" => include_str!("pages/focus.aui"),
         _ => return None,
     })
 }
@@ -3199,6 +3200,7 @@ mod page_compile_tests {
             ("settings", true, internal_source("settings").unwrap()),
             ("guide", true, internal_source("guide").unwrap()),
             ("search", true, internal_source("search").unwrap()),
+            ("focus", true, internal_source("focus").unwrap()),
         ] {
             let compiled = compile_document(source)
                 .unwrap_or_else(|e| panic!("{host} failed to compile: {e:?}"));

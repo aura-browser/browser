@@ -24,6 +24,7 @@ Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
     Chip("History", icon: "clock", onTap: goHistory)
     Chip("Bookmarks", icon: "bookmark", onTap: goBookmarks)
     Chip("Settings", icon: "settings", onTap: goSettings)
+    Chip("Focus timer", icon: "sparkles", onTap: goFocus)
     Chip("Garden demo · localhost:8787", icon: "leaf", onTap: goGarden)
   }
 
@@ -142,6 +143,7 @@ script {
   function goHistory(): void go("aura://history") end
   function goBookmarks(): void go("aura://bookmarks") end
   function goSettings(): void go("aura://settings") end
+  function goFocus(): void go("aura://focus") end
   function goGarden(): void go("http://127.0.0.1:8787") end
 
   function switchTo(id: integer): void

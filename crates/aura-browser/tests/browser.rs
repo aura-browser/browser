@@ -1122,3 +1122,63 @@ fn reopen_closed_tab_and_remove_history_entry() {
         .iter()
         .any(|h| h.url == entry.url && h.visited_at == entry.visited_at));
 }
+
+fn find_widget_id(node: &WidgetNode, tag: &str, prop: &str, value: &str) -> Option<u64> {
+    if node.tag == tag && node.str_prop(prop) == Some(value) {
+        return Some(node.id);
+    }
+    node.children
+        .iter()
+        .find_map(|c| find_widget_id(c, tag, prop, value))
+}
+
+#[test]
+fn focus_page_renders_and_runs_a_countdown_timer() {
+    let mut b = Browser::ephemeral();
+    let tab = b.active_tab;
+    b.navigate_input(tab, "aura://focus");
+    assert!(wait_until(&mut b, 4.0, |b| {
+        b.tab(tab)
+            .map(|t| t.status == TabStatus::Ready && t.title == "Focus")
+            .unwrap_or(false)
+    }));
+    assert!(text_contains(&b, tab, "One thing at a time."));
+    assert!(text_contains(&b, tab, "25:00"));
+    assert!(text_contains(&b, tab, "Focus block · 25 minutes"));
+
+    // Switch to the short break preset.
+    let tree = b.tree(tab).expect("focus tree").clone();
+    let short_id =
+        find_widget_id(&tree, "Chip", "text", "Short break · 5").expect("short break chip present");
+    assert!(b.invoke_callback_by_id(tab, short_id, "onTap", &[], true));
+    assert!(wait_until(&mut b, 3.0, |b| text_contains(b, tab, "05:00")));
+    assert!(text_contains(&b, tab, "Short break · 5 minutes"));
+
+    // Start the timer: the label flips to Pause and the countdown ticks.
+    let tree = b.tree(tab).expect("focus tree").clone();
+    let start_id = find_widget_id(&tree, "Button", "label", "Start").expect("start button present");
+    assert!(b.invoke_callback_by_id(tab, start_id, "onTap", &[], true));
+    assert!(wait_until(&mut b, 3.0, |b| {
+        text_contains(b, tab, "Pause") && !text_contains(b, tab, "05:00")
+    }));
+
+    // Pause freezes the timer and the status line reflects it.
+    let tree = b.tree(tab).expect("focus tree").clone();
+    let pause_id = find_widget_id(&tree, "Button", "label", "Pause").expect("pause button present");
+    assert!(b.invoke_callback_by_id(tab, pause_id, "onTap", &[], true));
+    assert!(wait_until(&mut b, 3.0, |b| {
+        text_contains(b, tab, "Paused — pick up where you left off.")
+    }));
+
+    // Reset returns to the full preset.
+    let tree = b.tree(tab).expect("focus tree").clone();
+    let reset_id = find_widget_id(&tree, "Button", "label", "Reset").expect("reset button present");
+    assert!(b.invoke_callback_by_id(tab, reset_id, "onTap", &[], true));
+    assert!(wait_until(&mut b, 3.0, |b| {
+        text_contains(b, tab, "05:00") && !text_contains(b, tab, "Paused")
+    }));
+
+    // The page is reachable via the new-tab chip and policy homepage schema.
+    let policy = Policy::parse_json(br#"{"version":1,"homepage":"aura://focus"}"#).unwrap();
+    assert_eq!(policy.homepage.as_deref(), Some("aura://focus"));
+}
