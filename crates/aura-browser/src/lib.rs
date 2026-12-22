@@ -536,6 +536,12 @@ impl Browser {
                 "light".into()
             },
             sidebar_collapsed: st.settings.sidebar_collapsed,
+            ui_style: aura_aui::theme::UiStyle::parse(&st.settings.ui_style)
+                .as_str()
+                .into(),
+            region: aura_aui::theme::RegionStyle::parse(&st.settings.region)
+                .as_str()
+                .into(),
         };
         self.next_id = next_id.max(1);
 
@@ -801,6 +807,8 @@ impl Browser {
                 })
                 .collect(),
             theme: self.settings.theme.clone(),
+            ui_style: self.settings.ui_style.clone(),
+            region: self.settings.region.clone(),
             history_count: self.history.len(),
             bookmark_count: self.bookmarks.len(),
             storage_bytes: self.storage_bytes(),
@@ -1694,7 +1702,22 @@ impl Browser {
         self.settle();
     }
 
-    // -- theme -------------------------------------------------------------
+    // -- theme & visual design ---------------------------------------------
+
+    /// Push the current palette into every live page VM, mark them for
+    /// re-render, refresh built-in page snapshots and settle.
+    fn apply_theme_tokens(&mut self) {
+        let tokens = self.settings.theme_tokens();
+        for tab in self.tabs.iter_mut() {
+            if let Some(page) = tab.page.as_mut() {
+                let _ = page.runtime.set_theme(&tokens);
+                tab.needs_render = true;
+            }
+        }
+        self.mark_dirty();
+        self.refresh_internal_pages();
+        self.settle();
+    }
 
     pub fn set_theme(&mut self, theme: &str) {
         let theme = match theme {
@@ -1706,16 +1729,38 @@ impl Browser {
             return;
         }
         self.settings.theme = theme.to_string();
-        let tokens = self.settings.theme_tokens();
-        for tab in self.tabs.iter_mut() {
-            if let Some(page) = tab.page.as_mut() {
-                let _ = page.runtime.set_theme(&tokens);
-                tab.needs_render = true;
-            }
+        self.apply_theme_tokens();
+    }
+
+    /// Switch between Material 3 (`"material"`) and Liquid Glass (`"glass"`).
+    pub fn set_ui_style(&mut self, style: &str) {
+        let style = match style {
+            "material" => "material",
+            "glass" => "glass",
+            _ => return,
+        };
+        if self.settings.ui_style == style {
+            return;
         }
-        self.mark_dirty();
-        self.refresh_internal_pages();
-        self.settle();
+        self.settings.ui_style = style.to_string();
+        self.apply_theme_tokens();
+    }
+
+    /// Switch the regional aesthetic: `"classic"`, `"chinese"`, `"japanese"`
+    /// or `"british"`.
+    pub fn set_region(&mut self, region: &str) {
+        let region = match region {
+            "classic" => "classic",
+            "chinese" => "chinese",
+            "japanese" => "japanese",
+            "british" => "british",
+            _ => return,
+        };
+        if self.settings.region == region {
+            return;
+        }
+        self.settings.region = region.to_string();
+        self.apply_theme_tokens();
     }
 
     // -- storage actions ---------------------------------------------------
@@ -1996,6 +2041,8 @@ impl Browser {
                 self.push_toast("Site data cleared");
             }
             InternalAction::SetTheme(theme) => self.set_theme(&theme),
+            InternalAction::SetUiStyle(style) => self.set_ui_style(&style),
+            InternalAction::SetRegion(region) => self.set_region(&region),
         }
         let _ = source_tab;
     }
@@ -2943,6 +2990,8 @@ mod page_compile_tests {
                     created_at: 1_700_000_000,
                 }],
                 theme: "light".into(),
+                ui_style: "material".into(),
+                region: "classic".into(),
                 history_count: 1,
                 bookmark_count: 1,
                 storage_bytes: 0,

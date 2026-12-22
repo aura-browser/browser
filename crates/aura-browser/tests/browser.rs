@@ -709,6 +709,54 @@ fn session_persists_tabs_history_bookmarks_and_storage() {
 }
 
 #[test]
+fn design_style_and_region_persist_and_rerender_internal_pages() {
+    let dir = temp_dir("design");
+    {
+        let mut b = Browser::new(Some(dir.clone()));
+        assert_eq!(b.settings.ui_style, "material");
+        assert_eq!(b.settings.region, "classic");
+        let classic_bg = b.theme_tokens().bg;
+        b.set_ui_style("glass");
+        b.set_region("japanese");
+        assert_eq!(b.settings.ui_style, "glass");
+        assert_eq!(b.settings.region, "japanese");
+        assert_ne!(b.theme_tokens().bg, classic_bg);
+        // Invalid values are ignored rather than persisted.
+        b.set_ui_style("neon");
+        b.set_region("mars");
+        assert_eq!(b.settings.ui_style, "glass");
+        assert_eq!(b.settings.region, "japanese");
+        let tab = b.new_tab().unwrap();
+        b.navigate_input(tab, "aura://settings");
+        assert!(wait_until(&mut b, 3.0, |b| {
+            b.tab(tab)
+                .map(|t| t.status == TabStatus::Ready)
+                .unwrap_or(false)
+        }));
+        let data = b.internal_data_now();
+        assert_eq!(data.ui_style, "glass");
+        assert_eq!(data.region, "japanese");
+        let rendered = texts(&b, tab);
+        assert!(
+            rendered.iter().any(|t| t.contains("Liquid Glass")),
+            "settings page should display the active design language: {rendered:?}"
+        );
+        assert!(
+            rendered.iter().any(|t| t.contains("和風")),
+            "settings page should display the active regional aesthetic: {rendered:?}"
+        );
+        b.save_now();
+    }
+    {
+        let mut b = Browser::new(Some(dir.clone()));
+        b.poll();
+        assert_eq!(b.settings.ui_style, "glass");
+        assert_eq!(b.settings.region, "japanese");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn corrupt_state_file_is_ignored_safely() {
     let dir = temp_dir("corrupt");
     std::fs::create_dir_all(&dir).unwrap();
@@ -733,7 +781,7 @@ fn malicious_state_file_is_sanitized() {
         "history": [{"title": "evil", "url": "javascript:alert(1)", "visited_at": 1}],
         "bookmarks": [{"id": 4, "title": "evil", "url": "file:///etc/shadow", "created_at": 1}],
         "storage": {"file:///origin": {"k": "v"}},
-        "settings": {"theme": "neon", "sidebar_collapsed": true}
+        "settings": {"theme": "neon", "sidebar_collapsed": true, "ui_style": "neon", "region": "mars"}
     }"#;
     std::fs::write(dir.join("state.json"), evil).unwrap();
     let mut b = Browser::new(Some(dir.clone()));
@@ -744,6 +792,8 @@ fn malicious_state_file_is_sanitized() {
     assert!(b.bookmarks.is_empty());
     assert!(b.storage_origin("file:///origin").is_none());
     assert_eq!(b.settings.theme, "light");
+    assert_eq!(b.settings.ui_style, "material");
+    assert_eq!(b.settings.region, "classic");
     assert_eq!(b.spaces[0].name, "badname");
     assert_eq!(b.active_tab, b.tabs[0].id);
     assert_eq!(b.active_space, b.tabs[0].space_id);

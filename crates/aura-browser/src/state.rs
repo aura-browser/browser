@@ -2,7 +2,7 @@
 //! persisted session shape. Serialization is versioned and every loaded
 //! value is sanitized by `Browser` before use.
 
-use aura_aui::ThemeTokens;
+use aura_aui::theme::{RegionStyle, ThemeTokens, UiStyle};
 use aura_logic::PageDiag;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -24,10 +24,27 @@ pub const SPACE_COLORS: [&str; 6] = [
     "#3E7C66", "#D98E63", "#6C7FD8", "#C46A8A", "#4F9DA6", "#A8843C",
 ];
 
+fn default_ui_style() -> String {
+    UiStyle::default().as_str().to_string()
+}
+
+fn default_region() -> String {
+    RegionStyle::default().as_str().to_string()
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Settings {
     pub theme: String,
+    #[serde(default)]
     pub sidebar_collapsed: bool,
+    /// Visual design language: `"material"` (Material 3) or `"glass"`
+    /// (Apple-like Liquid Glass).
+    #[serde(default = "default_ui_style")]
+    pub ui_style: String,
+    /// Regional aesthetic: `"classic"`, `"chinese"`, `"japanese"` or
+    /// `"british"`.
+    #[serde(default = "default_region")]
+    pub region: String,
 }
 
 impl Default for Settings {
@@ -35,13 +52,23 @@ impl Default for Settings {
         Settings {
             theme: "light".into(),
             sidebar_collapsed: false,
+            ui_style: default_ui_style(),
+            region: default_region(),
         }
     }
 }
 
 impl Settings {
+    pub fn ui_style(&self) -> UiStyle {
+        UiStyle::parse(&self.ui_style)
+    }
+
+    pub fn region_style(&self) -> RegionStyle {
+        RegionStyle::parse(&self.region)
+    }
+
     pub fn theme_tokens(&self) -> ThemeTokens {
-        ThemeTokens::for_name(&self.theme)
+        ThemeTokens::for_style(&self.theme, self.ui_style(), self.region_style())
     }
 }
 

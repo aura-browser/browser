@@ -1,4 +1,4 @@
-Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
+Page(title: "Settings", padding: 44, gap: 20, maxWidth: 920) {
   Column(gap: 4) {
     Text("Settings", family: serif, size: 48, color: @(theme.text))
     Text("Shape Aura around the way you like to browse.", size: 14.5, color: @(theme.muted))
@@ -9,14 +9,78 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
         Icon(name: "sun", size: 17, color: @(theme.accent))
       }
-      Text("Appearance", size: 16, weight: 700)
+      Text("Light & dark", size: 16, weight: 700)
+      Spacer()
+      Badge(text: @(isDark() and "DARK MODE" or "LIGHT MODE"), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
     }
     Text("Aura follows the light and dark palettes shared by its chrome and by AuraUI pages through the theme tokens.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(gap: 10, align: center) {
       Button("Light", icon: "sun", variant: @(isLight() and "primary" or "secondary"), onTap: setLight)
       Button("Dark", icon: "moon", variant: @(isDark() and "primary" or "secondary"), onTap: setDark)
+    }
+  }
+
+  Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
+        Icon(name: "layers", size: 17, color: @(theme.accent))
+      }
+      Text("Design language", size: 16, weight: 700)
       Spacer()
-      Badge(text: @(isDark() and "DARK MODE ACTIVE" or "LIGHT MODE ACTIVE"), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+      Badge(text: @(styleBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+    }
+    Text("Choose the visual grammar of every surface: chrome, pages, cards, fields, buttons and overlays all follow it — and combine freely with light or dark mode.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+
+    Row(width: fill, gap: 12) {
+      Expanded {
+        Card(width: fill, padding: 14, radius: 14, gap: 6, gradient: @({"#EDF3FE", "#FFFFFF"}), border: "#D2E3FC", shadow: "soft") {
+          Row(gap: 8, align: center) {
+            Icon(name: "layers", size: 16, color: "#1A5FD0")
+            Text("Material 3", size: 14, weight: 700, color: "#1B2330")
+          }
+          Text("Google / Android · tonal surfaces, pill controls, calm flat depth", size: 12.2, color: "#4D5A6E", lineHeight: 1.45)
+        }
+      }
+      Expanded {
+        Card(width: fill, padding: 14, radius: 22, gap: 6, gradient: @({"#F6D9EC", "#D5E8FA", "#FFFFFF"}), border: "#FFFFFF", shadow: "soft") {
+          Row(gap: 8, align: center) {
+            Icon(name: "sparkles", size: 16, color: "#7A3E9D")
+            Text("Liquid Glass", size: 14, weight: 700, color: "#1D2433")
+          }
+          Text("Apple-inspired · translucent layers, specular rims, aurora light", size: 12.2, color: "#4E586C", lineHeight: 1.45)
+        }
+      }
+    }
+
+    Row(width: fill, gap: 10, align: center) {
+      Button("Material", icon: "layers", variant: @(isMaterial() and "primary" or "outline"), onTap: setMaterial)
+      Button("Liquid Glass", icon: "sparkles", variant: @(isGlass() and "primary" or "outline"), onTap: setGlass)
+      Spacer()
+      Text(@(styleNote()), size: 12.5, color: @(theme.muted))
+    }
+  }
+
+  Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+    Row(gap: 10, align: center) {
+      Card(padding: 8, radius: 11, background: @(theme.sky), border: "#00000000", shadow: "none", gap: 0) {
+        Icon(name: "compass", size: 17, color: @(theme.accentInk))
+      }
+      Text("Regional aesthetic", size: 16, weight: 700)
+      Spacer()
+      Badge(text: @(regionBadge()), background: @(theme.accentSoft), color: @(theme.accentInk), size: 10)
+    }
+    Text("Palette, display serif, ornament and texture drawn from a place — from Song-era paper and seals to indigo washi and British club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+
+    Wrap(gap: 10, runGap: 10) {
+      Button("Classic", icon: "leaf", variant: @(isRegion("classic") and "primary" or "outline"), onTap: setClassic)
+      Button("新中式", icon: "book", variant: @(isRegion("chinese") and "primary" or "outline"), onTap: setChinese)
+      Button("和風", icon: "sun", variant: @(isRegion("japanese") and "primary" or "outline"), onTap: setJapanese)
+      Button("British", icon: "shield", variant: @(isRegion("british") and "primary" or "outline"), onTap: setBritish)
+    }
+
+    Card(width: fill, padding: 14, radius: 16, gap: 6, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
+      Text(@(regionTitle()), size: 14, weight: 700)
+      Text(@(regionNote()), size: 13, color: @(theme.muted), lineHeight: 1.5)
     }
   }
 
@@ -90,8 +154,12 @@ script {
     return browser.internal.stats()
   end
 
+  function currentSettings(): any
+    return browser.internal.settings()
+  end
+
   function isDark(): boolean
-    local s: any = browser.internal.settings()
+    local s: any = currentSettings()
     return s.theme == "dark"
   end
 
@@ -99,8 +167,76 @@ script {
     return not isDark()
   end
 
+  function styleName(): string
+    local s: any = currentSettings()
+    return tostring(s.style)
+  end
+
+  function regionName(): string
+    local s: any = currentSettings()
+    return tostring(s.region)
+  end
+
+  function isMaterial(): boolean
+    return styleName() == "material"
+  end
+
+  function isGlass(): boolean
+    return styleName() == "glass"
+  end
+
+  function isRegion(name: string): boolean
+    return regionName() == name
+  end
+
+  function styleBadge(): string
+    if isGlass() then return "LIQUID GLASS ACTIVE" end
+    return "MATERIAL 3 ACTIVE"
+  end
+
+  function styleNote(): string
+    if isGlass() then return "Translucent, luminous, tactile." end
+    return "Tonal, structured, clear."
+  end
+
+  function regionBadge(): string
+    local r: string = regionName()
+    if r == "chinese" then return "新中式 ACTIVE" end
+    if r == "japanese" then return "和風 ACTIVE" end
+    if r == "british" then return "BRITISH ACTIVE" end
+    return "CLASSIC ACTIVE"
+  end
+
+  function regionTitle(): string
+    local r: string = regionName()
+    if r == "chinese" then return "新中式 · 宣纸与朱砂" end
+    if r == "japanese" then return "和風 · 和紙と藍" end
+    if r == "british" then return "British · Racing Green & Parchment" end
+    return "Classic · Sage & warm paper"
+  end
+
+  function regionNote(): string
+    local r: string = regionName()
+    if r == "chinese" then
+      return "米色宣纸、朱砂印章、青瓷与鎏金；月洞窗、祥云与墨色远山在留白中若隐若现，衬线标题端正而温润。"
+    end
+    if r == "japanese" then
+      return "和紙の生成り、藍染の紺、桜と霞。青海波と朝日の丸を静かに添え、余白と佇まいを大切にした佗寂の美。"
+    end
+    if r == "british" then
+      return "Racing green, parchment, brass and oxblood. A quiet tartan weave, double-rule frames, a crest and classical Liberation Serif for club-like composure."
+    end
+    return "Aura's original sage-and-paper calm: warm ivory surfaces, organic gradients and editorial Instrument Serif headings."
+  end
+
   function setLight(): void browser.internal.setTheme("light") end
   function setDark(): void browser.internal.setTheme("dark") end
+  function setMaterial(): void browser.internal.setUiStyle("material") end
+  function setGlass(): void browser.internal.setUiStyle("glass") end
+  function setClassic(): void browser.internal.setRegion("classic") end
+  function setChinese(): void browser.internal.setRegion("chinese") end
+  function setJapanese(): void browser.internal.setRegion("japanese") end
+  function setBritish(): void browser.internal.setRegion("british") end
   function clearCookies(): void browser.internal.clearCookies() end
   function clearStorage(): void browser.internal.clearStorage() end
   function clearHistory(): void browser.internal.clearHistory() end
