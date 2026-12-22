@@ -1,4 +1,4 @@
-Page(title: "New Tab", padding: 42, gap: 20, maxWidth: 1020, scroll: false) {
+Page(title: "New Tab", padding: 42, gap: 20, maxWidth: 1020, scroll: true) {
   Row(width: fill, align: end, justify: spaceBetween) {
     Column(gap: 6) {
       Badge(text: "AURA ARCHIVE · EST. 1999", background: @(theme.accent), color: @(theme.onAccent), size: 9.4)
