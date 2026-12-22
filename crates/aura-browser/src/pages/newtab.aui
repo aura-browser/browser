@@ -133,7 +133,7 @@ script {
 
   function issueLine(): string
     local now: any = nowInfo()
-    return "VOL. " .. tostring(now.year) .. " · LOCAL EDITION"
+    return string.format("NO. %02d · LOCAL EDITION", math.floor(now.month))
   end
 
   function marginalia(): string
