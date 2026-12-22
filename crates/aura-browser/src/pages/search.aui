@@ -1,7 +1,7 @@
 Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20, maxWidth: 940, scroll: true) {
   Row(width: fill, align: center, gap: 12) {
     Icon(name: "compass", size: 22, color: @(theme.accent))
-    Text("Aura Search", size: 16, weight: 700, color: @(theme.text))
+    Text("Aura Search", family: serif, size: 25, weight: 600, color: @(theme.text))
     Spacer()
     Badge(text: "WIKIPEDIA + DUCKDUCKGO", background: @(theme.surface2), color: @(theme.muted), size: 9.5)
   }
@@ -25,7 +25,7 @@ Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20
         Icon(name: "search", size: 24, color: @(theme.accent))
       }
       Text("Search the calm web.", family: serif, size: 40, color: @(theme.text))
-      Text("Aura Search gathers an instant answer from DuckDuckGo and articles from Wikipedia, then renders the results as a native AuraUI page. No trackers, no scripts from search engines, no HTML.", size: 14.5, color: @(theme.muted), lineHeight: 1.55)
+      Text("Aura Search gathers an instant answer from DuckDuckGo and articles from Wikipedia, then renders the results as a native AuraUI page. No trackers, no scripts from search engines, no HTML.", family: serif, italic: true, size: 17.5, color: @(theme.muted), lineHeight: 1.45)
       Wrap(gap: 9, runGap: 9) {
         Chip("photosynthesis", icon: "leaf", onTap: @(function() tryQuery("photosynthesis") end))
         Chip("Rust programming language", icon: "code", onTap: @(function() tryQuery("Rust programming language") end))
@@ -67,7 +67,7 @@ Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20
     Column(gap: 10) {
       Row(gap: 9, align: center) {
         Icon(name: "book", size: 17, color: @(theme.accent))
-        Text("From Wikipedia", size: 16, weight: 700)
+        Text("From Wikipedia", family: serif, size: 22, weight: 600)
         Badge(text: @(tostring(#wikiResults) .. " articles"), background: @(theme.surface2), color: @(theme.muted), size: 10)
       }
       ForEach(items: @(wikiResults), as: "r") {
@@ -88,7 +88,7 @@ Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20
     Column(gap: 10) {
       Row(gap: 9, align: center) {
         Icon(name: "compass", size: 17, color: @(theme.accent))
-        Text("Explore more", size: 16, weight: 700)
+        Text("Explore more", family: serif, size: 22, weight: 600)
       }
       Card(width: fill, padding: 10, radius: 18, gap: 2, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         ForEach(items: @(relatedItems), as: "rel") {
@@ -111,7 +111,7 @@ Page(title: @(q == "" and "Search" or ("Search · " .. q)), padding: 40, gap: 20
       Card(padding: 13, radius: 400, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
         Icon(name: "search", size: 24, color: @(theme.muted))
       }
-      Text("No results for “${q}”", size: 21, weight: 700)
+      Text("No results for “${q}”", family: serif, size: 26, weight: 600)
       Text("Try a shorter phrase, a different spelling, or one of these ideas.", size: 14, color: @(theme.muted))
       Wrap(gap: 9, runGap: 9) {
         Chip("photosynthesis", icon: "leaf", onTap: @(function() tryQuery("photosynthesis") end))

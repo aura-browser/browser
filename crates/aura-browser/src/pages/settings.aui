@@ -1,7 +1,8 @@
 Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
-  Column(gap: 4) {
-    Text("Settings", family: serif, size: 46, color: @(theme.text))
-    Text("Make Aura feel like yours.", size: 14, color: @(theme.muted))
+  Column(gap: 5) {
+    Badge(text: "PREFERENCES · VOL. I", background: @(theme.accent), color: @(theme.onAccent), size: 9)
+    Text("Settings", family: serif, size: 48, color: @(theme.text))
+    Text("Tune the archive to your era.", family: serif, italic: true, size: 17, color: @(theme.muted))
   }
 
   If(when: @(isManaged())) {
@@ -17,7 +18,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "sun", size: 17, color: @(theme.accent))
-      Text("Light & dark", size: 15.5, weight: 700)
+      Text("Light & dark", family: serif, size: 22, weight: 600)
       Spacer()
       Text(@(isDark() and "Dark" or "Light"), size: 11.5, weight: 600, color: @(theme.muted))
     }
@@ -31,7 +32,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "layers", size: 17, color: @(theme.accent))
-      Text("Design language", size: 15.5, weight: 700)
+      Text("Design language", family: serif, size: 22, weight: 600)
       Spacer()
       Text(@(styleBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
@@ -42,7 +43,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
         Card(width: fill, padding: 14, radius: 14, gap: 9, background: @(theme.surface2), border: @(theme.border), shadow: "none") {
           Row(gap: 8, align: center) {
             Icon(name: "compass", size: 15, color: @(theme.accent))
-            Text("Vintage 1999", size: 13.5, weight: 700)
+            Text("Vintage 1999", family: serif, size: 17.5, weight: 600)
           }
           Row(gap: 6, align: center) {
             Card(width: 26, height: 10, padding: 0, radius: 2, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
@@ -56,7 +57,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
         Card(width: fill, padding: 14, radius: 14, gap: 9, background: @(theme.surface2), border: @(theme.border), shadow: "none") {
           Row(gap: 8, align: center) {
             Icon(name: "layers", size: 15, color: @(theme.accent))
-            Text("Material 3", size: 13.5, weight: 700)
+            Text("Material 3", family: serif, size: 17.5, weight: 600)
           }
           Row(gap: 6, align: center) {
             Card(width: 26, height: 10, padding: 0, radius: 5, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
@@ -70,7 +71,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
         Card(width: fill, padding: 14, radius: 22, gap: 9, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.surface), shadow: "soft") {
           Row(gap: 8, align: center) {
             Icon(name: "sparkles", size: 15, color: @(theme.accent))
-            Text("Liquid Glass", size: 13.5, weight: 700)
+            Text("Liquid Glass", family: serif, size: 17.5, weight: 600)
           }
           Row(gap: 6, align: center) {
             Card(width: 26, height: 10, padding: 0, radius: 5, background: @(theme.accent), border: "#00000000", shadow: "none", gap: 0) {}
@@ -94,11 +95,11 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "compass", size: 17, color: @(theme.accent))
-      Text("Regional palette", size: 15.5, weight: 700)
+      Text("Regional palette", family: serif, size: 22, weight: 600)
       Spacer()
       Text(@(regionBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
-    Text("A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text(@(regionIntro()), size: 13.5, color: @(theme.muted), lineHeight: 1.5)
 
     Wrap(gap: 10, runGap: 10) {
       Button("Classic", icon: "leaf", variant: @(isRegion("classic") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setClassic)
@@ -107,7 +108,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
       Button("British", icon: "shield", variant: @(isRegion("british") and not isVintage() and "primary" or "outline"), disabled: @(locked("region") or isVintage()), onTap: setBritish)
     }
     If(when: @(isVintage())) {
-      Text("Vintage 1999 keeps its own archive palette. Switch to Material 3 or Liquid Glass to apply a regional palette.", size: 12, color: @(theme.muted), lineHeight: 1.45)
+      Text("Regional palettes apply to Material 3 and Liquid Glass. Vintage 1999 always keeps its own archive palette.", size: 12, color: @(theme.muted), lineHeight: 1.45)
     }
 
     Card(width: fill, padding: 15, radius: 16, gap: 5, gradient: @({theme.accentSoft, theme.sky, theme.surface}), border: @(theme.border), shadow: "none") {
@@ -119,11 +120,11 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "sparkles", size: 17, color: @(theme.accent))
-      Text("Time & weather", size: 15.5, weight: 700)
+      Text("Time & weather", family: serif, size: 22, weight: 600)
       Spacer()
       Text(@(ambientBadge()), size: 11.5, weight: 600, color: @(theme.muted))
     }
-    Text("Let the background follow your local time and weather — dawn light, stars, drifting clouds, snow or rain running down glass. Everything is drawn on this device; nothing is sent anywhere.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Text("Let the room follow your local time and weather — archive dust in lamp light, dawn and dusk, drifting clouds, snow bokeh or rain on the glass. Everything is drawn on this device; nothing is sent anywhere.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
     Row(width: fill, gap: 14, align: center) {
       Expanded {
         Column(gap: 2) {
@@ -158,7 +159,7 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "shield", size: 17, color: @(theme.accent))
-      Text("Privacy & data", size: 15.5, weight: 700)
+      Text("Privacy & data", family: serif, size: 22, weight: 600)
     }
     Row(width: fill, gap: 14, align: center) {
       Expanded {
@@ -197,10 +198,11 @@ Page(title: "Settings", padding: 44, gap: 20, maxWidth: 900) {
   Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
     Row(gap: 9, align: center) {
       Icon(name: "info", size: 17, color: @(theme.accent))
-      Text("About Aura", size: 15.5, weight: 700)
+      Text("About Aura", family: serif, size: 22, weight: 600)
     }
-    Text("Aura 0.1.0 · a calm browser for the typed web.", size: 14, weight: 600)
+    Text("Aura 0.1.0 · a calm browser for the typed web.", family: serif, size: 17, weight: 600)
     Text("Built from scratch in Rust. Pages are AuraUI documents — a Flutter-style widget language with no HTML or CSS — and their logic is TypeLua, a typed superset of Lua that Aura compiles with the real TypeLua compiler and runs inside a sandboxed Lua 5.4 VM. No JavaScript engine is involved.", size: 13.5, color: @(theme.muted), lineHeight: 1.55)
+    Text("The default Vintage 1999 look pairs aged paper, ink green, vermilion seals and brass rules with Cormorant Garamond and Cinzel typography.", size: 13, color: @(theme.muted), lineHeight: 1.5)
     Text("Rust · AuraUI · TypeLua · Lua 5.4 sandbox · No JavaScript", size: 12.5, color: @(theme.muted))
     Row(width: fill, gap: 10, align: center) {
       Text(@(summaryLine()), size: 12.5, color: @(theme.muted))
@@ -292,6 +294,13 @@ script {
     if isVintage() then return "Paper, ink and brass." end
     if isGlass() then return "Translucent, luminous, tactile." end
     return "Tonal, structured, clear."
+  end
+
+  function regionIntro(): string
+    if isVintage() then
+      return "Vintage 1999 has its own archive palette — aged ivory paper, ink-green, vermilion and antique brass. Switch to Material 3 or Liquid Glass to explore the four regional palettes below."
+    end
+    return "A palette, display type and a few quiet ornaments drawn from a place — from rice paper and seals to sakura, indigo and English club typography."
   end
 
   function regionBadge(): string

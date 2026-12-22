@@ -2,7 +2,7 @@ Page(title: "Bookmarks", padding: 44, gap: 20, maxWidth: 920) {
   Row(width: fill, align: end, justify: spaceBetween) {
     Column(gap: 4) {
       Text("Bookmarks", family: serif, size: 48, color: @(theme.text))
-      Text("${tostring(count())} ${count() == 1 and "place" or "places"} you wanted to keep close", size: 14.5, color: @(theme.muted))
+      Text("${tostring(count())} ${count() == 1 and "place" or "places"} you wanted to keep close", family: serif, italic: true, size: 17, color: @(theme.muted))
     }
     Button("Start page", icon: "home", variant: "secondary", onTap: goHome)
   }
@@ -13,20 +13,20 @@ Page(title: "Bookmarks", padding: 44, gap: 20, maxWidth: 920) {
         Card(padding: 14, radius: 400, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
           Icon(name: "bookmark", size: 26, color: @(theme.accent))
         }
-        Text("Nothing saved yet", size: 19, weight: 700)
+        Text("Nothing saved yet", family: serif, size: 25, weight: 600)
         Text("Tap the star in the toolbar, or press Ctrl+D, to keep a page here.", size: 13.5, color: @(theme.muted))
         Button("Open the AuraUI Guide", icon: "book", variant: "soft", onTap: goGuide)
       }
     }
     ForEach(items: @(saved()), as: "b") {
       Row(width: fill, gap: 12, align: center, padding: 8) {
-        Card(padding: 9, radius: 11, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+        Card(padding: 9, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
           Icon(name: "bookmark", size: 16, color: @(theme.accent))
         }
         Expanded {
           Column(gap: 2) {
-            Text(@(b.title), size: 14.5, weight: 600, maxLines: 1, color: @(theme.text))
-            Text(@(prettyUrl(b.url)), size: 12.5, color: @(theme.muted), maxLines: 1)
+            Text(@(b.title), family: serif, size: 17.5, weight: 600, maxLines: 1, color: @(theme.text))
+            Text(@(prettyUrl(b.url)), family: mono, size: 10.8, color: @(theme.muted), maxLines: 1)
           }
         }
         IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open bookmark", onTap: @(function() openUrl(b.url) end))

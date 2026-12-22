@@ -1,19 +1,21 @@
-Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
+Page(title: "New Tab", padding: 42, gap: 20, maxWidth: 1020, scroll: false) {
   Row(width: fill, align: end, justify: spaceBetween) {
-    Column(gap: 2) {
-      Text(@(greeting()), family: serif, size: 50, color: @(theme.text))
-      Text("Where shall we wander today?", size: 15.5, color: @(theme.muted))
+    Column(gap: 6) {
+      Badge(text: "AURA ARCHIVE · EST. 1999", background: @(theme.accent), color: @(theme.onAccent), size: 9.4)
+      Text(@(greeting()), family: serif, size: 54, color: @(theme.text))
+      Text("Where shall we wander today?", family: serif, italic: true, size: 18, color: @(theme.muted))
     }
     Column(align: end, gap: 4) {
+      Text(@(issueLine()), family: mono, size: 10.4, weight: 500, color: @(theme.accent), letterSpacing: 1.1)
       Text(@(dateLine()), size: 12.5, weight: 600, color: @(theme.muted))
       Text("A calm corner of the typed web", size: 12, color: @(theme.muted))
     }
   }
 
-  Card(width: fill, padding: 8, radius: 20, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 0) {
+  Card(width: fill, padding: 8, radius: 18, background: @(theme.surface), border: @(theme.border), shadow: "soft", gap: 0) {
     Row(gap: 8, align: center, width: fill) {
       Expanded {
-        TextField(value: @(query), placeholder: "Search the web with Aura Search", icon: "search", size: 16, onChange: onQuery, onSubmit: submitQuery)
+        TextField(value: @(query), placeholder: "Search the web with Aura Search, or enter an address", icon: "search", size: 16, onChange: onQuery, onSubmit: submitQuery)
       }
       Button("Search", icon: "arrow-right", onTap: submitQuery, size: "lg")
     }
@@ -30,26 +32,26 @@ Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
 
   Row(width: fill, gap: 18, align: start) {
     Expanded {
-      Card(width: fill, padding: 20, radius: 18, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+      Card(width: fill, padding: 20, radius: 18, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         Row(width: fill, align: center, justify: spaceBetween) {
-          Text("Recent journeys", size: 14, weight: 700, color: @(theme.text))
+          Text("Recent journeys", family: serif, size: 23, weight: 600, color: @(theme.text))
           IconButton(icon: "arrow-up-right", size: "sm", tooltip: "All history", onTap: goHistory)
         }
         If(when: @(#recent() == 0)) {
           Column(padding: 8, gap: 4) {
-            Text("A blank page, for now.", size: 15, weight: 600)
+            Text("A blank page, for now.", family: serif, size: 19, weight: 600)
             Text("Pages you visit will gather here.", size: 13, color: @(theme.muted))
           }
         }
         ForEach(items: @(recent()), as: "h") {
           Row(gap: 12, align: center, width: fill) {
-            Card(padding: 8, radius: 10, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+            Card(padding: 8, radius: 8, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
               Icon(name: "clock", size: 15, color: @(theme.accent))
             }
             Expanded {
               Column(gap: 1) {
-                Text(@(h.title), size: 14, weight: 600, maxLines: 1, color: @(theme.text))
-                Text("${hostOf(h.url)} · ${timeAgo(h.visitedAt)}", size: 12, color: @(theme.muted), maxLines: 1)
+                Text(@(h.title), family: serif, size: 16.5, weight: 600, maxLines: 1, color: @(theme.text))
+                Text("${hostOf(h.url)} · ${timeAgo(h.visitedAt)}", family: mono, size: 10.6, color: @(theme.muted), maxLines: 1)
               }
             }
             IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open page", onTap: @(function() go(h.url) end))
@@ -58,19 +60,19 @@ Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
       }
     }
     Expanded {
-      Card(width: fill, padding: 20, radius: 18, gap: 14, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
+      Card(width: fill, padding: 20, radius: 18, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         Row(width: fill, align: center, justify: spaceBetween) {
-          Text("Your spaces", size: 14, weight: 700, color: @(theme.text))
+          Text("Your spaces", family: serif, size: 23, weight: 600, color: @(theme.text))
         }
         ForEach(items: @(spaces()), as: "sp") {
           Row(gap: 12, align: center, width: fill) {
-            Card(padding: 8, radius: 10, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+            Card(padding: 8, radius: 8, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
               Icon(name: "layers", size: 15, color: @(theme.accent))
             }
             Expanded {
               Column(gap: 1) {
-                Text(@(sp.name), size: 14, weight: 600, maxLines: 1)
-                Text("${tostring(sp.tabCount)} ${sp.tabCount == 1 and "tab" or "tabs"}${sp.active and " · active" or ""}", size: 12, color: @(theme.muted), maxLines: 1)
+                Text(@(sp.name), family: serif, size: 16.5, weight: 600, maxLines: 1)
+                Text("${tostring(sp.tabCount)} ${sp.tabCount == 1 and "tab" or "tabs"}${sp.active and " · active" or ""}", family: mono, size: 10.6, color: @(theme.muted), maxLines: 1)
               }
             }
             IconButton(icon: "arrow-right", size: "sm", tooltip: "Switch to this space", disabled: @(sp.active), onTap: @(function() switchTo(sp.id) end))
@@ -80,12 +82,31 @@ Page(title: "New Tab", padding: 44, gap: 22, maxWidth: 1020, scroll: false) {
     }
   }
 
-  Card(width: fill, padding: 22, radius: 18, gap: 8, gradient: @({theme.accentSoft, theme.surface}), border: "#00000000", shadow: "none") {
-    Row(gap: 12, align: center) {
-      Icon(name: "leaf", size: 20, color: @(theme.accent))
-      Text("A quieter web", size: 15, weight: 700)
+  Row(width: fill, gap: 18, align: start) {
+    Expanded(flex: 1.55) {
+      Card(width: fill, padding: 22, radius: 18, gap: 10, gradient: @({theme.accentSoft, theme.surface}), border: @(theme.border), shadow: "none") {
+        Row(gap: 12, align: center) {
+          Icon(name: "leaf", size: 20, color: @(theme.accent))
+          Text("A quieter web", family: serif, size: 23, weight: 600)
+        }
+        Text("Aura renders AuraUI documents and runs TypeLua scripts in a sandboxed Lua VM — no HTML, no CSS, no JavaScript. Try the local Garden demo or open the AuraUI guide to see how pages are built.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+        Row(gap: 8, align: center) {
+          Badge(text: "AURAUI", background: @(theme.surface), color: @(theme.accentInk), size: 9)
+          Badge(text: "TYPELUA", background: @(theme.surface), color: @(theme.accentInk), size: 9)
+          Badge(text: "LUA 5.4 SANDBOX", background: @(theme.surface), color: @(theme.accentInk), size: 9)
+        }
+      }
     }
-    Text("Aura renders AuraUI documents and runs TypeLua scripts in a sandboxed Lua VM — no HTML, no CSS, no JavaScript. Try the local Garden demo or open the AuraUI guide to see how pages are built.", size: 13.5, color: @(theme.muted), lineHeight: 1.5)
+    Expanded {
+      Card(width: fill, padding: 22, radius: 18, gap: 10, background: "#1E2D28", border: "#B58E4E", shadow: "soft") {
+        Row(gap: 8, align: center) {
+          Icon(name: "sparkles", size: 15, color: "#D9B16C")
+          Text("MARGINALIA", family: mono, size: 10.2, weight: 600, color: "#D9B16C", letterSpacing: 1.2)
+        }
+        Text(@(marginalia()), family: serif, italic: true, size: 20, color: "#F4EAD4", lineHeight: 1.32)
+        Text("— a note tucked into the archive", size: 11.8, color: "#BFAF8F")
+      }
+    }
   }
 }
 
@@ -108,6 +129,25 @@ script {
     local now: any = nowInfo()
     local months: string[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
     return tostring(now.weekday) .. " · " .. months[now.month] .. " " .. tostring(now.day)
+  end
+
+  function issueLine(): string
+    local now: any = nowInfo()
+    return "VOL. " .. tostring(now.year) .. " · LOCAL EDITION"
+  end
+
+  function marginalia(): string
+    local lines: string[] = {
+      "A quiet room, a good lamp, and one page at a time.",
+      "The web was once a library. It can be one again.",
+      "Nothing here is in a hurry. Stay as long as you like.",
+      "Every index is a promise that something can be found again.",
+      "Bring your curiosity; leave the noise at the door.",
+      "Somewhere between a clock and a compass sits a reader."
+    }
+    local now: any = nowInfo()
+    local idx: number = (math.floor(now.day) - 1) % 6 + 1
+    return lines[idx]
   end
 
   function recent(): any

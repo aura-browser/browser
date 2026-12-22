@@ -2,7 +2,7 @@ Page(title: "History", padding: 44, gap: 20, maxWidth: 920) {
   Row(width: fill, align: end, justify: spaceBetween) {
     Column(gap: 4) {
       Text("History", family: serif, size: 48, color: @(theme.text))
-      Text("${tostring(count())} ${count() == 1 and "page" or "pages"} visited · kept only on this device", size: 14.5, color: @(theme.muted))
+      Text("${tostring(count())} ${count() == 1 and "page" or "pages"} visited · kept only on this device", family: serif, italic: true, size: 17, color: @(theme.muted))
     }
     Button(@(clearLabel), icon: "trash", variant: @(confirming and "danger" or "outline"), onTap: clearAll)
   }
@@ -17,22 +17,22 @@ Page(title: "History", padding: 44, gap: 20, maxWidth: 920) {
         Card(padding: 14, radius: 400, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
           Icon(name: "clock", size: 26, color: @(theme.accent))
         }
-        Text("${query == "" and "No journeys yet" or "Nothing matches that search"}", size: 19, weight: 700)
+        Text("${query == "" and "No journeys yet" or "Nothing matches that search"}", family: serif, size: 25, weight: 600)
         Text("${query == "" and "Pages you visit will be remembered here, quietly." or "Try a different word or clear the search field."}", size: 13.5, color: @(theme.muted))
       }
     }
     ForEach(items: @(filtered()), as: "h") {
       Row(width: fill, gap: 12, align: center, padding: 8) {
-        Card(padding: 9, radius: 11, background: @(theme.surface2), border: "#00000000", shadow: "none", gap: 0) {
+        Card(padding: 9, radius: 11, background: @(theme.accentSoft), border: "#00000000", shadow: "none", gap: 0) {
           Icon(name: "clock", size: 16, color: @(theme.accent))
         }
         Expanded {
           Column(gap: 2) {
-            Text(@(h.title), size: 14.5, weight: 600, maxLines: 1, color: @(theme.text))
-            Text(@(prettyUrl(h.url)), size: 12.5, color: @(theme.muted), maxLines: 1)
+            Text(@(h.title), family: serif, size: 17.5, weight: 600, maxLines: 1, color: @(theme.text))
+            Text(@(prettyUrl(h.url)), family: mono, size: 10.8, color: @(theme.muted), maxLines: 1)
           }
         }
-        Text(@(timeAgo(h.visitedAt)), size: 12, color: @(theme.muted))
+        Text(@(timeAgo(h.visitedAt)), family: mono, size: 10.5, color: @(theme.muted))
         IconButton(icon: "arrow-up-right", size: "sm", tooltip: "Open page", onTap: @(function() openUrl(h.url) end))
         IconButton(icon: "trash", size: "sm", tooltip: "Remove from history", onTap: @(function() removeEntry(h.url, h.visitedAt) end))
       }

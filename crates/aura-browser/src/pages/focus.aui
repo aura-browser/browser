@@ -2,8 +2,8 @@ Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
   Row(width: fill, align: end, justify: spaceBetween) {
     Column(gap: 4) {
       Badge(text: "AURA FOCUS", background: @(theme.accentSoft), color: @(theme.accentInk), size: 10.5)
-      Text("One thing at a time.", family: serif, size: 48, color: @(theme.text))
-      Text("A gentle Pomodoro timer for deep work and real breaks — entirely local, no account, no noise.", size: 14.5, color: @(theme.muted))
+      Text("One thing at a time.", family: serif, size: 52, color: @(theme.text))
+      Text("A gentle Pomodoro timer for deep work and real breaks — entirely local, no account, no noise.", family: serif, italic: true, size: 17, color: @(theme.muted))
     }
     Button("Start page", icon: "home", variant: "secondary", onTap: goHome)
   }
@@ -35,27 +35,27 @@ Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
       Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
         Row(gap: 8, align: center) {
           Icon(name: "sparkles", size: 15, color: @(theme.accent))
-          Text("Today", size: 12, weight: 700, color: @(theme.muted))
+          Text("TODAY", family: mono, size: 9.8, weight: 600, color: @(theme.muted), letterSpacing: 1.0)
         }
-        Text(@(todayLine()), size: 20, weight: 700, color: @(theme.text))
+        Text(@(todayLine()), family: serif, size: 24, weight: 600, color: @(theme.text))
       }
     }
     Expanded {
       Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
         Row(gap: 8, align: center) {
           Icon(name: "clock", size: 15, color: @(theme.accent))
-          Text("Focused time", size: 12, weight: 700, color: @(theme.muted))
+          Text("FOCUSED TIME", family: mono, size: 9.8, weight: 600, color: @(theme.muted), letterSpacing: 1.0)
         }
-        Text(@(minutesLine()), size: 20, weight: 700, color: @(theme.text))
+        Text(@(minutesLine()), family: serif, size: 24, weight: 600, color: @(theme.text))
       }
     }
     Expanded {
       Card(width: fill, padding: 18, radius: 18, gap: 4, background: @(theme.surface), border: @(theme.border), shadow: "none") {
         Row(gap: 8, align: center) {
           Icon(name: "layers", size: 15, color: @(theme.accent))
-          Text("All-time", size: 12, weight: 700, color: @(theme.muted))
+          Text("ALL-TIME", family: mono, size: 9.8, weight: 600, color: @(theme.muted), letterSpacing: 1.0)
         }
-        Text(@(totalLine()), size: 20, weight: 700, color: @(theme.text))
+        Text(@(totalLine()), family: serif, size: 24, weight: 600, color: @(theme.text))
       }
     }
   }
@@ -65,7 +65,7 @@ Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
       Card(width: fill, padding: 22, radius: 20, gap: 12, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         Row(gap: 9, align: center) {
           Icon(name: "leaf", size: 17, color: @(theme.accent))
-          Text("A small ritual", size: 16, weight: 700)
+          Text("A small ritual", family: serif, size: 22, weight: 600)
         }
         Row(gap: 12, align: start, width: fill) {
           Expanded {
@@ -93,7 +93,7 @@ Page(title: "Focus", padding: 44, gap: 22, maxWidth: 920) {
       Card(width: fill, padding: 22, radius: 20, gap: 10, background: @(theme.surface), border: @(theme.border), shadow: "soft") {
         Row(gap: 9, align: center) {
           Icon(name: "shield", size: 17, color: @(theme.accent))
-          Text("Quiet by design", size: 16, weight: 700)
+          Text("Quiet by design", family: serif, size: 22, weight: 600)
         }
         Text("Your focus stats live in this browser's local storage for the Aura built-in origin. Nothing is sent over the network, and in a private session nothing is written to disk.", size: 13, color: @(theme.muted), lineHeight: 1.5)
         Row(gap: 10) {
